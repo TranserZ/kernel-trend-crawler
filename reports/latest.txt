@@ -1,0 +1,125 @@
+============================================================
+ Linux 커널 개발 트렌드 리포트
+ 생성: 2026-07-01 11:44   분석 항목: 12건
+============================================================
+
+[활발한 서브시스템 TOP 15]
+     6  general
+     2  jfs
+     1  soc
+     1  dt-bindings
+     1  mm/memcontrol
+     1  loongarch
+
+[카테고리 분포]
+     5  discussion
+     3  patch
+     3  bugfix
+     1  security
+
+[키워드 TOP 20]
+     2  jfs
+     2  use-after-free
+     1  soc
+     1  qcom
+     1  rpmh
+     1  allow
+     1  non-child
+     1  dt-bindings
+     1  altr
+     1  msgdma
+     1  maintainer
+     1  jfs_lazycommit
+     1  mm/memcontrol
+     1  avoid
+     1  stuck
+     1  flushing_cached_charge
+     1  isolated
+     1  write_special_inodes
+     1  loongarch
+     1  kexec
+
+[주목할 항목 — importance 상위 3건]
+
+  1. [imp 2] (soc / patch) Re: [PATCH v2 1/4] soc: qcom: rpmh: Allow non-child devices to issue write commands
+     작성: Fenglin Wu | 2026-07-01T02:43:09Z
+     주제: Re: [PATCH v2 1/4] soc: qcom: rpmh: Allow non-child devices to issue write commands
+     요약: On 6/30/2026 10:37 PM, Mark Brown wrote: &gt; On Tue, Jun 30, 2026 at 04:28:54PM +0200, Konrad Dybcio wrote: &gt; &gt;&gt; +Mark, would you accept not-quite-a-regulator driver? &gt; &gt; Probably not, but I'm having a hard time telling what the problem is - &gt; the quoting level is rather deep and multiple levels of it don't use any &gt; word wrapping within paragraphs so it's all excessively hard to read. &gt; Frankly I very nearly just deleted the mail unread. Could someone &gt; summarise what's going on here please? Hi Mark, Please see a short summary below: Qcom PMH0101 includes bi-direct
+     본문:
+       Hi Mark,
+       
+       Please see a short summary below:
+       
+       Qcom PMH0101 includes bi-directional level-shifter (BIDIR_LVL_SHIFTER)
+       modules that act as open-drain voltage translators, mainly to support
+       1.2 to 1.8V voltage translation on the I2C bus between the SoC with 1.2V
+       IOs and other I2C clients with 1.8V IOs. Each module shares two physical
+       pins with two GPIO modules, and control of the BIDIR_LVL_SHIFTER module
+       is centralized on the AOP side with 'XOB' resources so it can be shared
+       between different subsystems.
+       
+       When a BIDIR_LVL_SHIFTER is enabled, it needs to send RPMh commands to
+       enable it and SPMI commands to disable the related two GPIO modules, to
+       make sure their circuitry does not interfere with it. For now, the
+       suggestion is to write a new driver for BIDIR_LVL_SHIFTER and place it
+       as a child of the rpmh_rsc device, and refer to pinstate nodes to
+       disable these two GPIO modules. However, we ar …
+     링크: https://lore.kernel.org/lkml/e807f4c1-b489-428d-a29e-186fc64eb542@oss.qualcomm.com/
+
+  2. [imp 2] (dt-bindings / patch) [PATCH] dt-bindings: altr,msgdma: update maintainer
+     작성: Adrian Ng Ho Yin | 2026-07-01T02:40:40Z
+     주제: [PATCH] dt-bindings: altr,msgdma: update maintainer
+     요약: Olivier Dautricourt has stepped down as maintainer of the Altera msgDMA driver as he no longer has access to the hardware. Replace him with Adrian Ng Ho Yin as the new maintainer. Signed-off-by: Adrian Ng Ho Yin &lt;adrian.ho.yin.ng@altera.com&gt; --- Documentation/devicetree/bindings/dma/altr,msgdma.yaml | 2 +- 1 file changed , 1 insertion(+), 1 deletion(-) diff --git a/Documentation/devicetree/bindings/dma/altr,msgdma.yaml b/Documentation/devicetree/bindings/dma/altr,msgdma.yaml index 391bf5838602..bea302b89453 100644 --- a/Documentation/devicetree/bindings/dma/altr,msgdma.yaml +++ b/Documen
+     본문:
+       Olivier Dautricourt has stepped down as maintainer of the Altera
+       msgDMA driver as he no longer has access to the hardware. Replace him
+       with Adrian Ng Ho Yin as the new maintainer.
+       
+       Signed-off-by: Adrian Ng Ho Yin <adrian.ho.yin.ng@altera.com>
+       ---
+        Documentation/devicetree/bindings/dma/altr,msgdma.yaml | 2 +-
+        1 file changed, 1 insertion(+), 1 deletion(-)
+       
+       diff --git a/Documentation/devicetree/bindings/dma/altr,msgdma.yaml b/Documentation/devicetree/bindings/dma/altr,msgdma.yaml
+       index 391bf5838602..bea302b89453 100644
+       --- a/Documentation/devicetree/bindings/dma/altr,msgdma.yaml
+       +++ b/Documentation/devicetree/bindings/dma/altr,msgdma.yaml
+       @@ -7,7 +7,7 @@ $schema: http://devicetree.org/meta-schemas/core.yaml#
+        title: Altera mSGDMA IP core
+       
+        maintainers:
+       -  - Olivier Dautricourt <olivierdautricourt@gmail.com>
+       +  - Adrian Ng Ho Yin <adrian.ho.yin.ng@altera.com>
+       
+        description: |
+          Altera / In …
+     링크: https://lore.kernel.org/lkml/20260701023455.36330-1-adrian.ho.yin.ng@altera.com/
+
+  3. [imp 2] (jfs / bugfix) [PATCH] jfs: fix use-after-free in jfs_lazycommit
+     작성: l1za0.sec | 2026-07-01T02:40:26Z
+     주제: [PATCH] jfs: fix use-after-free in jfs_lazycommit
+     요약: From: Haocheng Yu &lt;l1za0.sec@gmail.com&gt; A KASAN: slab-use-after-free Read in jfs_lazycommit is found by a modified Syzkaller-based kernel fuzzing tool that we developed. This issue is caused by a race condition between fs/jfs/jfs_txnmgr.c:jfs_lazycommit() and fs/jfs/super.c:jfs_put_super(). In jfs_lazycommit(), the commit thread reads struct jfs_sb_info from tblk-&gt;sb and accesses sbi-&gt;commit_state. At the same time, if another thread unmounts the file system and frees the corresponding sbi, then jfs_lazycommit() might access a freed sbi and trigger a use-after-free read. To fix thi
+     본문:
+       From: Haocheng Yu <l1za0.sec@gmail.com>
+       
+       A KASAN: slab-use-after-free Read in jfs_lazycommit is found
+       by a modified Syzkaller-based kernel fuzzing tool that we developed.
+       
+       This issue is caused by a race condition between
+       fs/jfs/jfs_txnmgr.c:jfs_lazycommit() and
+       fs/jfs/super.c:jfs_put_super(). In jfs_lazycommit(), the commit
+       thread reads struct jfs_sb_info from tblk->sb and accesses
+       sbi->commit_state. At the same time, if another thread unmounts the
+       file system and frees the corresponding sbi, then jfs_lazycommit()
+       might access a freed sbi and trigger a use-after-free read.
+       
+       To fix this vulnerability, call txQuiesce() and txDrain() in
+       jfs_umount() and jfs_umount_rw() before freeing JFS state.
+       
+       Signed-off-by: Haocheng Yu <l1za0.sec@gmail.com>
+       ---
+        fs/jfs/jfs_txnmgr.c | 29 +++++++++++++++++++++++++++++
+        fs/jfs/jfs_txnmgr.h |  1 +
+        fs/jfs/jfs_umount.c |  9 +++++++++
+        3 files changed, 39 inse …
+     링크: https://lore.kernel.org/lkml/20260701024018.14427-1-l1za0.sec@gmail.com/

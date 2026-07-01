@@ -1,0 +1,754 @@
+============================================================
+ Linux 커널 개발 트렌드 리포트
+ 생성: 2026-07-01 12:38   분석 항목: 415건
+============================================================
+
+[활발한 서브시스템 TOP 15]
+    45  kvm
+    40  general
+    13  dt-bindings
+    12  net
+    11  riscv
+    10  iio
+     9  bpf
+     8  mm/vmalloc
+     7  hwmon
+     7  arm64
+     7  hid
+     7  rust
+     7  mm/page_owner
+     6  mm
+     6  x86/virt/tdx
+
+[카테고리 분포]
+   196  patch
+   107  feature
+    63  bugfix
+    17  performance
+    13  discussion
+    12  rfc
+     4  doc
+     3  security
+
+[키워드 TOP 20]
+    54  kvm
+    21  iomap
+    19  convert
+    18  iomap_next
+    16  ops
+    15  iio
+    14  x86
+    14  dt-bindings
+    13  riscv
+    12  bpf
+    12  qcom
+    12  net
+    11  hwmon
+    10  replace
+    10  guard
+     9  selftests
+     9  missing
+     9  adc
+     8  disallow
+     8  mm/vmalloc
+
+[주목할 항목 — importance 상위 40건]
+
+  1. [imp 2] (bpf / rfc) Re: [RFC PATCH bpf 0/6] bpf: Disallow interpreter fallback for interpreter-unsupported insns
+     작성: Leon Hwang | 2026-07-01T03:06:05Z
+     주제: Re: [RFC PATCH bpf 0/6] bpf: Disallow interpreter fallback for interpreter-unsupported insns
+     요약: On 1/7/26 10:59, Leon Hwang wrote: &gt; On 1/7/26 07:12, Alexei Starovoitov wrote: &gt;&gt; On Fri Jun 26, 2026 at 8:43 AM PDT, Leon Hwang wrote: &gt; [...] &gt;&gt; &gt;&gt; I don't think we need such fallback in patch [3]. Sorry, it seems I misunderstood the 'patch [3]' as the patch #3 of this series. Will discuss the fallback further in the sibling thread: https://lore.kernel.org/bpf/af9c0a7e-13de-c227-849f-4b35d1fb74ff@loongson.cn/ . Thanks, Leon &gt; &gt; Do you mean we can add the internal BPF_ADDR_PERCPU insn support to the &gt; interpreter? &gt; &gt; See my reply in "PROBLEM: BPF inter
+     본문:
+       Sorry, it seems I misunderstood the 'patch [3]' as the patch #3 of this
+       series.
+       
+       Will discuss the fallback further in the sibling thread:
+       https://lore.kernel.org/bpf/af9c0a7e-13de-c227-849f-4b35d1fb74ff@loongson.cn/.
+       
+       Thanks,
+       Leon
+     링크: https://lore.kernel.org/lkml/75fb9794-938e-4341-ae43-fdf0bdfc48f6@linux.dev/
+
+  2. [imp 2] (riscv / bugfix) [PATCH v3] riscv: Fix a NULL pointer dereference in machine_kexec_prepare
+     작성: Tao Liu | 2026-07-01T03:04:50Z
+     주제: [PATCH v3] riscv: Fix a NULL pointer dereference in machine_kexec_prepare
+     요약: A NULL pointer dereference issue is noticed in riscv's machine_kexec_prepare, where image-&gt;segment[i].buf might be NULL and copied unchecked. The NULL buf comes from security/integrity/ima/ima_kexec.c: ima_add_kexec_buffer(), where kbuf is added by kexec_add_buffer(), but kbuf.buffer is NULL. Fix this by simply adding a check before copy. Fixes: b7fb4d78a6ad ("RISC-V: use memcpy for kexec_file mode") Acked-by: Baoquan He &lt;bhe@redhat.com&gt; Acked-by: Pratyush Yadav &lt;pratyush@kernel.org&gt; Signed-off-by: Tao Liu &lt;ltao@redhat.com&gt; --- v3 -&gt; v2: Add fixes tag; Replace "referenc
+     본문:
+       A NULL pointer dereference issue is noticed in riscv's machine_kexec_prepare,
+       where image->segment[i].buf might be NULL and copied unchecked.
+       
+       The NULL buf comes from security/integrity/ima/ima_kexec.c:
+       ima_add_kexec_buffer(), where kbuf is added by kexec_add_buffer(),
+       but kbuf.buffer is NULL.
+       
+       Fix this by simply adding a check before copy.
+       
+       Fixes: b7fb4d78a6ad ("RISC-V: use memcpy for kexec_file mode")
+       Acked-by: Baoquan He <bhe@redhat.com>
+       Acked-by: Pratyush Yadav <pratyush@kernel.org>
+       Signed-off-by: Tao Liu <ltao@redhat.com>
+       ---
+       
+       v3 -> v2: Add fixes tag; Replace "reference" to "dereference".
+       link to v2: https://lore.kernel.org/linux-riscv/20260627222602.23594-2-ltao@redhat.com/
+       link to v1: https://lore.kernel.org/linux-riscv/20260529032739.13264-2-ltao@redhat.com/
+       
+       ---
+        arch/riscv/kernel/machine_kexec.c | 7 +++++++
+        1 file changed, 7 insertions(+)
+       
+       diff --git a/arch/riscv/kernel/machin …
+     링크: https://lore.kernel.org/lkml/20260701025732.66330-2-ltao@redhat.com/
+
+  3. [imp 2] (bpf / rfc) Re: [RFC PATCH bpf 0/6] bpf: Disallow interpreter fallback for interpreter-unsupported insns
+     작성: Leon Hwang | 2026-07-01T02:59:52Z
+     주제: Re: [RFC PATCH bpf 0/6] bpf: Disallow interpreter fallback for interpreter-unsupported insns
+     요약: On 1/7/26 07:12, Alexei Starovoitov wrote: &gt; On Fri Jun 26, 2026 at 8:43 AM PDT, Leon Hwang wrote: [...] &gt; &gt; I don't think we need such fallback in patch [3]. Do you mean we can add the internal BPF_ADDR_PERCPU insn support to the interpreter? See my reply in "PROBLEM: BPF interpreter fallback after JIT compilation of BPF_ADDR_PERCPU leads to kernel panic" thread [1]. [1] https://lore.kernel.org/bpf/90c32de0-feac-4e63-9757-2a1d115be08c@linux.dev/ &gt; &gt; And approach taken by this set also doesn't scale, since it splits &gt; the verifier/JIT logic into core.c which will be hard to k
+     본문:
+       [...]
+       
+       Do you mean we can add the internal BPF_ADDR_PERCPU insn support to the
+       interpreter?
+       
+       See my reply in "PROBLEM: BPF interpreter fallback after JIT compilation
+       of BPF_ADDR_PERCPU leads to kernel panic" thread [1].
+       
+       [1]
+       https://lore.kernel.org/bpf/90c32de0-feac-4e63-9757-2a1d115be08c@linux.dev/
+       
+       Got it. Will follow your suggestion.
+       
+       Thanks,
+       Leon
+     링크: https://lore.kernel.org/lkml/18678d0c-f878-4d7b-bf7e-ffca4967dec5@linux.dev/
+
+  4. [imp 2] (kvm / patch) Re: [PATCH v3 0/5] KVM: x86: Expose Zhaoxin CPUID 0xC0000001 EDX cryptographic features
+     작성: Ewan Hai-oc | 2026-07-01T02:57:54Z
+     주제: Re: [PATCH v3 0/5] KVM: x86: Expose Zhaoxin CPUID 0xC0000001 EDX cryptographic features
+     요약: Gentle ping. Any further comments on this series? Ewan
+     본문:
+       Gentle ping. Any further comments on this series?
+       
+       Ewan
+     링크: https://lore.kernel.org/lkml/20260701024521.kffehv7bxcjc5f3y@ewan-server/
+
+  5. [imp 2] (devlink / feature) Re: [PATCH iproute2-next v2 2/2] devlink: support u64-array values in devlink param show/set
+     작성: Ratheesh Kannoth | 2026-07-01T02:57:40Z
+     주제: Re: [PATCH iproute2-next v2 2/2] devlink: support u64-array values in devlink param show/set
+     요약: On 2026-06-30 at 20:06:17, David Ahern (dsahern@kernel.org) wrote: &gt; On 6/29/26 7:50 PM, Ratheesh Kannoth wrote: &gt; &gt; --- a/devlink/devlink.c &gt; &gt; +++ b/devlink/devlink.c &gt; &gt; +{ &gt; &gt; + struct devlink_param_u64_array new_arr = {}; &gt; &gt; + char *copy, *token, *saveptr = NULL; &gt; &gt; + char delim[] = " ,"; &gt; &gt; + uint64_t val; &gt; &gt; + int err; &gt; &gt; + &gt; &gt; + copy = strdup(param_value); &gt; &gt; + if (!copy) &gt; &gt; + return -ENOMEM; &gt; &gt; + &gt; &gt; + token = strtok_r(copy, delim, &amp;saveptr); &gt; &gt; + while (token) { &gt; &gt; + if (n
+     본문:
+       We need to complete parsing first to check if the new array is identical to the current one
+       (param_value_u64_array_equal()). If they match, the function returns early without populating
+       the Netlink attributes. This follows the coding std used for other data types in devlink.
+     링크: https://lore.kernel.org/lkml/akSCBN0N_7ug1-Fy@rkannoth-OptiPlex-7090/
+
+  6. [imp 2] (general / discussion) Creative Commons founders' fireside chat (Creative Commons blog)
+     작성: jzb | Tue, 30 Jun 2026 17:53:49 +0000
+     주제: Creative Commons founders' fireside chat (Creative Commons blog)
+     요약: Dee Harris has published a summary of the recent "fireside chat" featuring Creative Commons founders Hal Abelson, Lawrence (Larry) Lessig, Molly Van Houweling, and Glenn Otis Brown. The chat was to mark the 25th anniversary of Creative Commons and included a look back at its history as well as a look at the landscape today: Twenty-five years ago, a small group of people made a bet. They believed that if you gave creators a simple set of tools and licenses in language that a lawyer, a machine, and a human could all read, millions of people might choose to share their work with the world instead
+     본문:
+       Dee Harris has published a summary of the recent "fireside chat" featuring Creative Commons founders Hal Abelson, Lawrence (Larry) Lessig, Molly Van Houweling, and Glenn Otis Brown. The chat was to mark the 25th anniversary of Creative Commons and included a look back at its history as well as a look at the landscape today: Twenty-five years ago, a small group of people made a bet. They believed that if you gave creators a simple set of tools and licenses in language that a lawyer, a machine, and a human could all read, millions of people might choose to share their work with the world instead
+     링크: https://lwn.net/Articles/1080518/
+
+  7. [imp 2] (general / discussion) [$] Flexible metaprogramming with Rhombus
+     작성: daroc | Tue, 30 Jun 2026 13:09:28 +0000
+     주제: [$] Flexible metaprogramming with Rhombus
+     요약: Lisp-like languages have historically led the world in metaprogramming and flexibility. While many modern languages have adopted the idea of macros, Lisp-like languages such as Racket have continued pushing the envelope, attempting to make macros as easy as possible to incorporate into everyday programs. On the other hand, Lisp's minimal, parenthesis-based syntax can be hard to adapt to — to the point that Lisp is sometimes said to stand for "Lots of Irritating Silly Parentheses". Rhombus is a new programming language that aims to have the best of both worlds, marrying Racket's metaprogramming
+     본문:
+       Lisp-like languages have historically led the world in metaprogramming and flexibility. While many modern languages have adopted the idea of macros, Lisp-like languages such as Racket have continued pushing the envelope, attempting to make macros as easy as possible to incorporate into everyday programs. On the other hand, Lisp's minimal, parenthesis-based syntax can be hard to adapt to — to the point that Lisp is sometimes said to stand for "Lots of Irritating Silly Parentheses". Rhombus is a new programming language that aims to have the best of both worlds, marrying Racket's metaprogramming
+     링크: https://lwn.net/Articles/1079001/
+
+  8. [imp 2] (general / security) Security updates for Tuesday
+     작성: jzb | Tue, 30 Jun 2026 13:03:36 +0000
+     주제: Security updates for Tuesday
+     요약: Security updates have been issued by AlmaLinux (git-lfs, perl-Archive-Tar, perl-IO-Compress, python3.12-urllib3, and runc), Debian (sogo), Fedora (perl-DBI and perl-Socket), Oracle (firefox, freerdp, git-lfs, libsoup, libxml2, mod_md, mysql, perl-Archive-Tar, perl-IO-Compress, python, python3.12-urllib3, rsync, thunderbird, tomcat, xorg-x11-server, and xorg-x11-server-Xwayland), SUSE (389-ds, 7zip, alsa, amazon-ecs-init, amazon-ssm-agent, ansible-core, apache2, atril, avahi, bind, bitcoin, capnproto, chromedriver, chromium, cosign, distribution, dnsdist, docker, dovecot24, dracut, firefox, fir
+     본문:
+       Security updates have been issued by AlmaLinux (git-lfs, perl-Archive-Tar, perl-IO-Compress, python3.12-urllib3, and runc), Debian (sogo), Fedora (perl-DBI and perl-Socket), Oracle (firefox, freerdp, git-lfs, libsoup, libxml2, mod_md, mysql, perl-Archive-Tar, perl-IO-Compress, python, python3.12-urllib3, rsync, thunderbird, tomcat, xorg-x11-server, and xorg-x11-server-Xwayland), SUSE (389-ds, 7zip, alsa, amazon-ecs-init, amazon-ssm-agent, ansible-core, apache2, atril, avahi, bind, bitcoin, capnproto, chromedriver, chromium, cosign, distribution, dnsdist, docker, dovecot24, dracut, firefox, fir
+     링크: https://lwn.net/Articles/1080439/
+
+  9. [imp 2] (general / discussion) Git 2.55.0 released
+     작성: jzb | Mon, 29 Jun 2026 20:22:59 +0000
+     주제: Git 2.55.0 released
+     요약: Git maintainer Junio Hamano has announced Git&#160;2.55.0, which has non-merge commits from 100 people; 33 of those are first-time contributors to the project. LWN recently covered some of the noteworthy changes in 2.55, including new features for the experimental " git history " command, addition of the Git fsmonitor daemon for Linux systems, and more.
+     본문:
+       Git maintainer Junio Hamano has announced Git&#160;2.55.0, which has non-merge commits from 100 people; 33 of those are first-time contributors to the project. LWN recently covered some of the noteworthy changes in 2.55, including new features for the experimental " git history " command, addition of the Git fsmonitor daemon for Linux systems, and more.
+     링크: https://lwn.net/Articles/1080188/
+
+  10. [imp 2] (general / discussion) [$] The rest of the 7.2 merge window
+     작성: corbet | Mon, 29 Jun 2026 15:50:33 +0000
+     주제: [$] The rest of the 7.2 merge window
+     요약: Linus Torvalds released 7.2-rc1 and closed the 7.2 merge window on June&#160;28; by that time, 13,412 non-merge commits had found their way into the mainline. That makes this the busiest merge window since the 6.7 development cycle in 2024 (15,418 commits, including 2,800 for the entire bcachefs development history). Just under half of those commits arrived after LWN's summary of the first half of the merge window was written. As usual, the commits in the latter part of the merge window were more heavily focused on fixes, but there were still a lot of new features and significant changes merge
+     본문:
+       Linus Torvalds released 7.2-rc1 and closed the 7.2 merge window on June&#160;28; by that time, 13,412 non-merge commits had found their way into the mainline. That makes this the busiest merge window since the 6.7 development cycle in 2024 (15,418 commits, including 2,800 for the entire bcachefs development history). Just under half of those commits arrived after LWN's summary of the first half of the merge window was written. As usual, the commits in the latter part of the merge window were more heavily focused on fixes, but there were still a lot of new features and significant changes merge
+     링크: https://lwn.net/Articles/1078539/
+
+  11. [imp 2] (crypto / feature) Re: [PATCH] crypto: af_alg - Add af_alg_restrict sysctl, defaulting to 1
+     작성: Eric Biggers | 2026-07-01T03:06:31Z
+     주제: Re: [PATCH] crypto: af_alg - Add af_alg_restrict sysctl, defaulting to 1
+     요약: On Wed, Jul 01, 2026 at 11:53:16AM +0900, Simon Richter wrote: &gt; Hi, &gt; &gt; On 7/1/26 12:54 AM, Demi Marie Obenour wrote: &gt; &gt; &gt; That said, if the crypto_rng support is to remain, should it have a &gt; &gt; non-empty allowlist for privileged processes? Otherwise, it's dead code &gt; &gt; with the default sysctl value. [...] &gt; I think that embedded systems will still use this code until a better &gt; alternative exists, so it's not entirely dead, and the best way to get rid &gt; of it is to build something better. /dev/urandom, /dev/random, and /dev/hwrng. I.e. what userspace *
+     본문:
+       [...]
+       
+       /dev/urandom, /dev/random, and /dev/hwrng.  I.e. what userspace
+       *actually* uses already.  algif_rng is a redundant, much harder to use
+       interface that got added off to the side for some reason.
+       
+       - Eric
+     링크: https://lore.kernel.org/lkml/20260701030451.GA1799@sol/
+
+  12. [imp 2] (gpu / patch) Re: [PATCH v4 03/13] gpu: nova-core: gsp: replace BootUnloadGuard with local handlers
+     작성: Eliot Courtney | 2026-07-01T02:54:40Z
+     주제: Re: [PATCH v4 03/13] gpu: nova-core: gsp: replace BootUnloadGuard with local handlers
+     요약: On Mon Jun 29, 2026 at 11:09 PM JST, Alexandre Courbot wrote: &gt; When adding the GSP unload capability, we introduced `BootUnloadGuard` &gt; to automatically call `Gsp::unload` whenever an error occurred during &gt; the boot process, in order to try to reset the GSP to a valid state. &gt; &gt; This approach is not well-suited to the errors that may occur in HALs: &gt; by definition, an error occurring in the HAL means that the GSP is not &gt; booted; yet the first thing that `Gsp::unload` does is queue a shutdown &gt; message to the GSP, which will inevitably result in a timeout when done &g
+     본문:
+       On Mon Jun 29, 2026 at 11:09 PM JST, Alexandre Courbot wrote: &gt; When adding the GSP unload capability, we introduced `BootUnloadGuard` &gt; to automatically call `Gsp::unload` whenever an error occurred during &gt; the boot process, in order to try to reset the GSP to a valid state. &gt; &gt; This approach is not well-suited to the errors that may occur in HALs: &gt; by definition, an error occurring in the HAL means that the GSP is not &gt; booted; yet the first thing that `Gsp::unload` does is queue a shutdown &gt; message to the GSP, which will inevitably result in a timeout when done &g
+     링크: https://lore.kernel.org/lkml/DJMW95MDK2J2.1MWRD8I92FKW5@nvidia.com/
+
+  13. [imp 2] (swiotlb / patch) RE: [PATCH] swiotlb: eliminate per-map atomic contention on used/hiwater tracking
+     작성: Du, Fan | 2026-07-01T02:53:58Z
+     주제: RE: [PATCH] swiotlb: eliminate per-map atomic contention on used/hiwater tracking
+     요약: &gt; -----Original Message----- &gt; From: Michael Kelley &lt;mhklinux@outlook.com&gt; &gt; Sent: Sunday, June 28, 2026 9:30 AM &gt; To: Du, Fan &lt;fan.du@intel.com&gt;; Michael Kelley &lt;mhklinux@outlook.com&gt;; &gt; Miao, Jun &lt;jun.miao@intel.com&gt;; m.szyprowski@samsung.com; &gt; robin.murphy@arm.com &gt; Cc: iommu@lists.linux.dev; chenhgs@chinatelecom.cn; LKML &lt;linux- &gt; kernel@vger.kernel.org&gt; &gt; Subject: RE: [PATCH] swiotlb: eliminate per-map atomic contention on &gt; used/hiwater tracking &gt; &gt; From: Du, Fan &lt;fan.du@intel.com&gt; Sent: Saturday, June 27, 2026 4:21
+     본문:
+       OK, thanks for the inputs!
+       
+       Based on previous discussions, to keep backward compatibility, how about keep
+       hiwater as it is, while guarded by dynamic knob(default off), and export used
+       memory from sum of per area as current design does, then user can still have a
+       chance to track the overall usage w/o visible overhead introduced by global atomic
+       counter?
+     링크: https://lore.kernel.org/lkml/SJ2PR11MB8498E2E9F7D8ED129728C97799F62@SJ2PR11MB8498.namprd11.prod.outlook.com/
+
+  14. [imp 2] (crypto / feature) Re: [PATCH] crypto: af_alg - Add af_alg_restrict sysctl, defaulting to 1
+     작성: Simon Richter | 2026-07-01T02:53:32Z
+     주제: Re: [PATCH] crypto: af_alg - Add af_alg_restrict sysctl, defaulting to 1
+     요약: Hi, On 7/1/26 12:54 AM, Demi Marie Obenour wrote: &gt; That said, if the crypto_rng support is to remain, should it have a &gt; non-empty allowlist for privileged processes? Otherwise, it's dead code &gt; with the default sysctl value. For desktop users, it is indeed dead, but only if we can guarantee that they will never change the sysctl value to allow all algorithms. So I'd probably do an enabled-by-default configuration option that takes away the option to enable all algorithms, and the RNG code in AF_ALG becomes conditional on that option. I think that embedded systems will still use this
+     본문:
+       Hi,
+       
+       For desktop users, it is indeed dead, but only if we can guarantee that
+       they will never change the sysctl value to allow all algorithms.
+       
+       So I'd probably do an enabled-by-default configuration option that takes
+       away the option to enable all algorithms, and the RNG code in AF_ALG
+       becomes conditional on that option.
+       
+       I think that embedded systems will still use this code until a better
+       alternative exists, so it's not entirely dead, and the best way to get
+       rid of it is to build something better.
+       
+       I'd love to see a vDSO based interface for all crypto operations that
+       allows reusing the code in the kernel from userspace, avoids the system
+       call overhead in the likely case that the CPU based implementation is
+       also the most efficient, and allows for more flexibility with hardware
+       interfaces (quite a few allow submission directly from unprivileged
+       processes).
+       
+           Simon
+     링크: https://lore.kernel.org/lkml/d96594ba-4ad5-4541-9660-2469875db9b7@hogyros.de/
+
+  15. [imp 2] (docs / bugfix) [PATCH] docs: Fix typos under GPU TODO
+     작성: Baran Tuna | 2026-07-01T02:53:12Z
+     주제: [PATCH] docs: Fix typos under GPU TODO
+     요약: Fix minor spelling mistakes in GPU TODO section of documentation. No functional changes. Signed-off-by: Baran Tuna &lt;barant@fastmail.com&gt; --- Documentation/gpu/todo.rst | 8 ++++---- 1 file changed , 4 insertions(+), 4 deletions(-) diff --git a/Documentation/gpu/todo.rst b/Documentation/gpu/todo.rst index cdddf8db35f5..3b9999319829 100644 --- a/Documentation/gpu/todo.rst +++ b/Documentation/gpu/todo.rst @@ -55,7 +55,7 @@ There are still drivers that use drm_simple_display_pipe. The task here is to convert them to use regular atomic helpers. Search for a driver that calls drm_simple_display
+     본문:
+       Fix minor spelling mistakes in GPU TODO section of documentation.
+       No functional changes.
+       
+       Signed-off-by: Baran Tuna <barant@fastmail.com>
+       ---
+        Documentation/gpu/todo.rst | 8 ++++----
+        1 file changed, 4 insertions(+), 4 deletions(-)
+       
+       diff --git a/Documentation/gpu/todo.rst b/Documentation/gpu/todo.rst
+       index cdddf8db35f5..3b9999319829 100644
+       --- a/Documentation/gpu/todo.rst
+       +++ b/Documentation/gpu/todo.rst
+       @@ -55,7 +55,7 @@ There are still drivers that use drm_simple_display_pipe. The task here is to
+        convert them to use regular atomic helpers. Search for a driver that calls
+        drm_simple_display_pipe_init() and inline all helpers from drm_simple_kms_helper.c
+        into the driver, such that no simple-KMS interfaces are required. Please also
+       -rename all inlined fucntions according to driver conventions.
+       +rename all inlined functions according to driver conventions.
+       
+        Contact: Thomas Zimmermann, r …
+     링크: https://lore.kernel.org/lkml/20260701025233.594162-1-barant@fastmail.com/
+
+  16. [imp 2] (hwmon / feature) Re: [PATCH v9 2/2] hwmon: Add Eswin EIC7700 PVT sensor driver
+     작성: Guenter Roeck | 2026-07-01T02:53:03Z
+     주제: Re: [PATCH v9 2/2] hwmon: Add Eswin EIC7700 PVT sensor driver
+     요약: On Tue, Jun 30, 2026 at 05:12:20PM +0800, dongxuyang@eswincomputing.com wrote: &gt; From: Huan He &lt;hehuan1@eswincomputing.com&gt; &gt; &gt; Add support for ESWIN EIC7700 Voltage and Temperature sensor. The driver &gt; supports temperature and voltage monitoring with polynomial conversion, &gt; and provides sysfs interface for sensor data access. &gt; &gt; The PVT IP contains one temperature sensor and one voltage sensor. &gt; &gt; Signed-off-by: Yulin Lu &lt;luyulin@eswincomputing.com&gt; &gt; Signed-off-by: Huan He &lt;hehuan1@eswincomputing.com&gt; &gt; Signed-off-by: Xuyang Dong &lt;dong
+     본문:
+       Applied.
+       
+       Thanks,
+       Guenter
+     링크: https://lore.kernel.org/lkml/cb67d09d-301d-4c54-b04a-97ac4c7c4e84@roeck-us.net/
+
+  17. [imp 2] (dt-bindings / feature) Re: [PATCH v9 1/2] dt-bindings: hwmon: Add Eswin EIC7700 PVT sensor
+     작성: Guenter Roeck | 2026-07-01T02:52:30Z
+     주제: Re: [PATCH v9 1/2] dt-bindings: hwmon: Add Eswin EIC7700 PVT sensor
+     요약: On Tue, Jun 30, 2026 at 05:11:22PM +0800, dongxuyang@eswincomputing.com wrote: &gt; From: Huan He &lt;hehuan1@eswincomputing.com&gt; &gt; &gt; Add device tree binding documentation for ESWIN EIC7700 Voltage and &gt; Temperature sensor. &gt; &gt; The EIC7700 SoC integrates two PVT instances for monitoring SoC and DDR &gt; power domains respectively. &gt; &gt; Signed-off-by: Yulin Lu &lt;luyulin@eswincomputing.com&gt; &gt; Signed-off-by: Huan He &lt;hehuan1@eswincomputing.com&gt; &gt; Reviewed-by: Conor Dooley &lt;conor.dooley@microchip.com&gt; &gt; Signed-off-by: Xuyang Dong &lt;dongxuyang@eswi
+     본문:
+       Applied.
+       
+       Thanks,
+       Guenter
+     링크: https://lore.kernel.org/lkml/1c055984-0ed3-4cd7-bd70-a333f7a9e353@roeck-us.net/
+
+  18. [imp 2] (f2fs / performance) Re: [f2fs-dev] [RFC PATCH v2 00/10] f2fs: support & optimize large folios for writable files
+     작성: Chao Yu | 2026-07-01T02:51:48Z
+     주제: Re: [f2fs-dev] [RFC PATCH v2 00/10] f2fs: support & optimize large folios for writable files
+     요약: Nanzhe, I can see a lots of testcases failure in xfstests, can you please address all of them? On 6/23/26 00:08, Nanzhe Zhao wrote: &gt; From: Nanzhe Zhao &lt;nzzhao@126.com&gt; &gt; &gt; Make some clean up based on v1, and support minimum folio orders &gt; beyond zero. &gt; &gt; This RFC series supports large folios for most readable/writable files in &gt; buffered I/O paths, including normal files, block-layer encrypted files, &gt; and atomic files. Compressed files are still excluded. &gt; &gt; Atomic files need explicit support here because Android enables atomic &gt; writes through ioctls
+     본문:
+       Nanzhe,
+       
+       I can see a lots of testcases failure in xfstests, can you please address all
+       of them?
+     링크: https://lore.kernel.org/lkml/4f42a63f-3b96-4928-aaf8-70e3c1abfad2@kernel.org/
+
+  19. [imp 2] (cgroup/cpuset / feature) Re: [PATCH-next v9 10/11] cgroup/cpuset: Support multiple destination cpusets for cpuset_*attach()
+     작성: Ridong Chen | 2026-07-01T02:51:09Z
+     주제: Re: [PATCH-next v9 10/11] cgroup/cpuset: Support multiple destination cpusets for cpuset_*attach()
+     요약: On 6/30/2026 11:33 AM, Waiman Long wrote: &gt; The only case where the cgroup_taskset structure requires task migration &gt; to multiple cpusets is when enabling a cpuset controller in cgroup v2 &gt; where the newly created child cpusets inherits the same effective CPUs &gt; and memory nodes from the parent. In that case, task migration can happen &gt; directly with no update to tasks' CPU and memory nodes assignment and no &gt; further work needed from the cpuset side except updating nr_deadline_tasks &gt; when DL tasks are involved and setting old_mems_allowed in the child &gt; cpusets. &gt;
+     본문:
+       This looks a lot like the 'struct list_head mg_src_preload_node' and
+       'struct list_head mg_dst_preload_node' in struct css_set. Is there a
+       better way to reuse those instead of adding a separate tracking list here?
+       
+       TJ, Michal, do you have any opinions on this?
+     링크: https://lore.kernel.org/lkml/e4608f5d-d569-4796-b0f6-55956a6b341c@linux.dev/
+
+  20. [imp 2] (watchdog / feature) Re: [PATCH v6 5/5] watchdog: aaeon: Add watchdog driver for SRG-IMX8P MCU
+     작성: Guenter Roeck | 2026-07-01T02:50:48Z
+     주제: Re: [PATCH v6 5/5] watchdog: aaeon: Add watchdog driver for SRG-IMX8P MCU
+     요약: On 6/30/26 05:51, Thomas Perrot (Schneider Electric) wrote: &gt; Add watchdog driver for the Aaeon SRG-IMX8P embedded controller. &gt; This driver provides system monitoring and recovery capabilities &gt; through the MCU's watchdog timer. &gt; &gt; The watchdog supports start, stop, and ping operations with a maximum &gt; hardware heartbeat of 25 seconds and a default timeout of 240 seconds. &gt; The software timeout can be changed via the WDIOC_SETTIMEOUT ioctl, &gt; the DT timeout-sec property, or the watchdog_timeout kernel boot &gt; parameter. &gt; &gt; Co-developed-by: Jérémie Dautheribes
+     본문:
+       Either max_timeout or max_hw_heartbeat_ms should be set, but not both.
+        From the include file:
+       
+         * @max_timeout:The watchdog devices maximum timeout value (in seconds)
+         *              as configurable from user space. Only relevant if
+         *              max_hw_heartbeat_ms is not provided.
+       
+       In other words, max_timeout is ignored by the watchdog core.
+       
+       As pointed out by Sashiko, this will not initialize the timeout from
+       devicetree. You'll need to either adjust the code or the comment above.
+       
+       Thanks,
+       Guenter
+     링크: https://lore.kernel.org/lkml/91a9aa8c-2e7a-494d-86f4-26982676a952@roeck-us.net/
+
+  21. [imp 2] (selftests / bugfix) Re: [PATCH] selftests: harness: Mark test fixture objects __maybe_unused
+     작성: Nathan Chancellor | 2026-07-01T02:49:12Z
+     주제: Re: [PATCH] selftests: harness: Mark test fixture objects __maybe_unused
+     요약: On Tue, Jun 30, 2026 at 04:52:44PM -0600, Alex Williamson wrote: &gt; On Tue, 30 Jun 2026 21:33:41 +0000 &gt; David Matlack &lt;dmatlack@google.com&gt; wrote: &gt; &gt; &gt; Mark test fixture objects __maybe_unused since they will not be used &gt; &gt; when there are fixture variants (the variants will be used instead). &gt; &gt; &gt; &gt; This fixes the VFIO selftest build with clang and -Werror: &gt; &gt; &gt; &gt; vfio_dma_mapping_mmio_test.c:106:1: error: variable '_vfio_dma_mapping_mmio_test_map_full_bar_object' set but not used [-Werror,-Wunused-but-set-global] &gt; &gt; 106 | TEST_F(vfi
+     본문:
+       Not that it is a big deal or matters all too much but I do not think
+       this fixes tag is entirely accurate. The blamed commit may have
+       introduced the build warning/error in the VFIO code but that same
+       warning could occur in any selftest code, as evidenced by the exact same
+       patch submitted a month ago:
+       
+         https://lore.kernel.org/20260530054722.271157-1-kuniyu@google.com/
+       
+       clang made a change to -Wunused-but-set-variable (split out into its own
+       subwarning, -Wunused-but-set-global) that exposes this. Personally, I
+       find that change explains the problem better but this one makes it clear
+       that it can become fatal with -Werror.
+     링크: https://lore.kernel.org/lkml/20260701024906.GA3960633@ax162/
+
+  22. [imp 2] (i3c / patch) Re: [PATCH v4 1/3] i3c: master: dw: Report actual GET CCC payload length on success
+     작성: NG, TZE YEE | 2026-07-01T02:46:56Z
+     주제: Re: [PATCH v4 1/3] i3c: master: dw: Report actual GET CCC payload length on success
+     요약: On 1/7/2026 1:03 am, Frank Li wrote: &gt; On Tue, Jun 30, 2026 at 06:20:25AM -0700, tze.yee.ng@altera.com wrote: &gt;&gt; From: Adrian Ng Ho Yin &lt;adrian.ho.yin.ng@altera.com&gt; &gt;&gt; &gt;&gt; On successful GET CCC transfers, set dests[0].payload.actual_len from &gt;&gt; RESPONSE_PORT_DATA_LEN so the I3C core receives the number of bytes &gt;&gt; actually read. Add actual_len to struct i3c_ccc_cmd_payload to keep &gt;&gt; the requested buffer size in len. &gt;&gt; &gt;&gt; Signed-off-by: Adrian Ng Ho Yin &lt;adrian.ho.yin.ng@altera.com&gt; &gt;&gt; Signed-off-by: Tze Yee Ng &lt;tze.yee.n
+     본문:
+       Sure, I will fix it in v5.
+       
+       Thanks,
+       Tze Yee
+     링크: https://lore.kernel.org/lkml/dc82ea6c-77b0-42b0-83bc-928d8e05410c@altera.com/
+
+  23. [imp 2] (soc / patch) Re: [PATCH v2 1/4] soc: qcom: rpmh: Allow non-child devices to issue write commands
+     작성: Fenglin Wu | 2026-07-01T02:43:09Z
+     주제: Re: [PATCH v2 1/4] soc: qcom: rpmh: Allow non-child devices to issue write commands
+     요약: On 6/30/2026 10:37 PM, Mark Brown wrote: &gt; On Tue, Jun 30, 2026 at 04:28:54PM +0200, Konrad Dybcio wrote: &gt; &gt;&gt; +Mark, would you accept not-quite-a-regulator driver? &gt; &gt; Probably not, but I'm having a hard time telling what the problem is - &gt; the quoting level is rather deep and multiple levels of it don't use any &gt; word wrapping within paragraphs so it's all excessively hard to read. &gt; Frankly I very nearly just deleted the mail unread. Could someone &gt; summarise what's going on here please? Hi Mark, Please see a short summary below: Qcom PMH0101 includes bi-direct
+     본문:
+       Hi Mark,
+       
+       Please see a short summary below:
+       
+       Qcom PMH0101 includes bi-directional level-shifter (BIDIR_LVL_SHIFTER)
+       modules that act as open-drain voltage translators, mainly to support
+       1.2 to 1.8V voltage translation on the I2C bus between the SoC with 1.2V
+       IOs and other I2C clients with 1.8V IOs. Each module shares two physical
+       pins with two GPIO modules, and control of the BIDIR_LVL_SHIFTER module
+       is centralized on the AOP side with 'XOB' resources so it can be shared
+       between different subsystems.
+       
+       When a BIDIR_LVL_SHIFTER is enabled, it needs to send RPMh commands to
+       enable it and SPMI commands to disable the related two GPIO modules, to
+       make sure their circuitry does not interfere with it. For now, the
+       suggestion is to write a new driver for BIDIR_LVL_SHIFTER and place it
+       as a child of the rpmh_rsc device, and refer to pinstate nodes to
+       disable these two GPIO modules. However, we ar …
+     링크: https://lore.kernel.org/lkml/e807f4c1-b489-428d-a29e-186fc64eb542@oss.qualcomm.com/
+
+  24. [imp 2] (dt-bindings / patch) [PATCH] dt-bindings: altr,msgdma: update maintainer
+     작성: Adrian Ng Ho Yin | 2026-07-01T02:40:40Z
+     주제: [PATCH] dt-bindings: altr,msgdma: update maintainer
+     요약: Olivier Dautricourt has stepped down as maintainer of the Altera msgDMA driver as he no longer has access to the hardware. Replace him with Adrian Ng Ho Yin as the new maintainer. Signed-off-by: Adrian Ng Ho Yin &lt;adrian.ho.yin.ng@altera.com&gt; --- Documentation/devicetree/bindings/dma/altr,msgdma.yaml | 2 +- 1 file changed , 1 insertion(+), 1 deletion(-) diff --git a/Documentation/devicetree/bindings/dma/altr,msgdma.yaml b/Documentation/devicetree/bindings/dma/altr,msgdma.yaml index 391bf5838602..bea302b89453 100644 --- a/Documentation/devicetree/bindings/dma/altr,msgdma.yaml +++ b/Documen
+     본문:
+       Olivier Dautricourt has stepped down as maintainer of the Altera
+       msgDMA driver as he no longer has access to the hardware. Replace him
+       with Adrian Ng Ho Yin as the new maintainer.
+       
+       Signed-off-by: Adrian Ng Ho Yin <adrian.ho.yin.ng@altera.com>
+       ---
+        Documentation/devicetree/bindings/dma/altr,msgdma.yaml | 2 +-
+        1 file changed, 1 insertion(+), 1 deletion(-)
+       
+       diff --git a/Documentation/devicetree/bindings/dma/altr,msgdma.yaml b/Documentation/devicetree/bindings/dma/altr,msgdma.yaml
+       index 391bf5838602..bea302b89453 100644
+       --- a/Documentation/devicetree/bindings/dma/altr,msgdma.yaml
+       +++ b/Documentation/devicetree/bindings/dma/altr,msgdma.yaml
+       @@ -7,7 +7,7 @@ $schema: http://devicetree.org/meta-schemas/core.yaml#
+        title: Altera mSGDMA IP core
+       
+        maintainers:
+       -  - Olivier Dautricourt <olivierdautricourt@gmail.com>
+       +  - Adrian Ng Ho Yin <adrian.ho.yin.ng@altera.com>
+       
+        description: |
+          Altera / In …
+     링크: https://lore.kernel.org/lkml/20260701023455.36330-1-adrian.ho.yin.ng@altera.com/
+
+  25. [imp 2] (jfs / bugfix) [PATCH] jfs: fix use-after-free in jfs_lazycommit
+     작성: l1za0.sec | 2026-07-01T02:40:26Z
+     주제: [PATCH] jfs: fix use-after-free in jfs_lazycommit
+     요약: From: Haocheng Yu &lt;l1za0.sec@gmail.com&gt; A KASAN: slab-use-after-free Read in jfs_lazycommit is found by a modified Syzkaller-based kernel fuzzing tool that we developed. This issue is caused by a race condition between fs/jfs/jfs_txnmgr.c:jfs_lazycommit() and fs/jfs/super.c:jfs_put_super(). In jfs_lazycommit(), the commit thread reads struct jfs_sb_info from tblk-&gt;sb and accesses sbi-&gt;commit_state. At the same time, if another thread unmounts the file system and frees the corresponding sbi, then jfs_lazycommit() might access a freed sbi and trigger a use-after-free read. To fix thi
+     본문:
+       From: Haocheng Yu <l1za0.sec@gmail.com>
+       
+       A KASAN: slab-use-after-free Read in jfs_lazycommit is found
+       by a modified Syzkaller-based kernel fuzzing tool that we developed.
+       
+       This issue is caused by a race condition between
+       fs/jfs/jfs_txnmgr.c:jfs_lazycommit() and
+       fs/jfs/super.c:jfs_put_super(). In jfs_lazycommit(), the commit
+       thread reads struct jfs_sb_info from tblk->sb and accesses
+       sbi->commit_state. At the same time, if another thread unmounts the
+       file system and frees the corresponding sbi, then jfs_lazycommit()
+       might access a freed sbi and trigger a use-after-free read.
+       
+       To fix this vulnerability, call txQuiesce() and txDrain() in
+       jfs_umount() and jfs_umount_rw() before freeing JFS state.
+       
+       Signed-off-by: Haocheng Yu <l1za0.sec@gmail.com>
+       ---
+        fs/jfs/jfs_txnmgr.c | 29 +++++++++++++++++++++++++++++
+        fs/jfs/jfs_txnmgr.h |  1 +
+        fs/jfs/jfs_umount.c |  9 +++++++++
+        3 files changed, 39 inse …
+     링크: https://lore.kernel.org/lkml/20260701024018.14427-1-l1za0.sec@gmail.com/
+
+  26. [imp 2] (mm/memcontrol / patch) [PATCH v3] mm/memcontrol: Avoid stuck FLUSHING_CACHED_CHARGE on isolated CPU
+     작성: Hui Zhu | 2026-07-01T02:40:36Z
+     주제: [PATCH v3] mm/memcontrol: Avoid stuck FLUSHING_CACHED_CHARGE on isolated CPU
+     요약: From: Hui Zhu &lt;zhuhui@kylinos.cn&gt; drain_all_stock() sets FLUSHING_CACHED_CHARGE before calling schedule_drain_work() to queue per-CPU drain work. When the target CPU is isolated (cpu_is_isolated() == true), the work is silently not queued, but FLUSHING_CACHED_CHARGE stays set. Every subsequent drain_all_stock() then sees the bit and skips this stock entirely, so the entry is effectively pinned until something else on that CPU runs drain_local_*_stock() and clears the bit -- which on a long- isolated CPU may never happen. The original idea was to actually perform the drain from the callin
+     본문:
+       From: Hui Zhu <zhuhui@kylinos.cn>
+       
+       drain_all_stock() sets FLUSHING_CACHED_CHARGE before calling
+       schedule_drain_work() to queue per-CPU drain work.  When the target
+       CPU is isolated (cpu_is_isolated() == true), the work is silently
+       not queued, but FLUSHING_CACHED_CHARGE stays set.  Every subsequent
+       drain_all_stock() then sees the bit and skips this stock entirely,
+       so the entry is effectively pinned until something else on that CPU
+       runs drain_local_*_stock() and clears the bit -- which on a long-
+       isolated CPU may never happen.
+       
+       The original idea was to actually perform the drain from the calling
+       CPU on behalf of the isolated one, by adding a lock around the
+       per-CPU stock so that a remote drainer could safely touch it.  In
+       practice this turned out to be intrusive: the stock data structures
+       and their fast paths (consume_stock(), refill_stock(), the obj_stock
+       helpers) are deliberately designed …
+     링크: https://lore.kernel.org/lkml/20260701024010.564830-1-hui.zhu@linux.dev/
+
+  27. [imp 2] (jfs / bugfix) [PATCH] jfs: fix use-after-free in write_special_inodes
+     작성: l1za0.sec | 2026-07-01T02:40:20Z
+     주제: [PATCH] jfs: fix use-after-free in write_special_inodes
+     요약: From: Haocheng Yu &lt;l1za0.sec@gmail.com&gt; A KASAN: slab-use-after-free Read in write_special_inodes is found by a modified Syzkaller-based kernel fuzzing tool that we developed. This issue is caused by a race condition between fs/jfs/jfs_logmgr.c:jfs_flush_journal() and fs/jfs/super.c:jfs_put_super(). In jfs_flush_journal(), write_special_inodes() iterates over and reads each jfs_sb_info object in log-&gt;sb_list. At the same time, if another thread removes the corresponding sbi from the log-&gt;sb_list and frees it, then write_special_inodes() might access a freed sbi and trigger a use-af
+     본문:
+       From: Haocheng Yu <l1za0.sec@gmail.com>
+       
+       A KASAN: slab-use-after-free Read in write_special_inodes is found
+       by a modified Syzkaller-based kernel fuzzing tool that we developed.
+       
+       This issue is caused by a race condition between
+       fs/jfs/jfs_logmgr.c:jfs_flush_journal() and
+       fs/jfs/super.c:jfs_put_super(). In jfs_flush_journal(),
+       write_special_inodes() iterates over and reads each jfs_sb_info
+       object in log->sb_list. At the same time, if another thread
+       removes the corresponding sbi from the log->sb_list and frees it,
+       then write_special_inodes() might access a freed sbi and trigger
+       a use-after-free read, since it may already hold a pointer to sbi
+       before it is removed from the list.
+       
+       To fix this vulnerability, use LOG_LOCK()/LOG_UNLOCK() to protect
+       each write_special_inodes() call in jfs_flush_journal().
+       
+       Signed-off-by: Haocheng Yu <l1za0.sec@gmail.com>
+       ---
+       The full reproducer is attached here: …
+     링크: https://lore.kernel.org/lkml/20260701024009.13822-1-l1za0.sec@gmail.com/
+
+  28. [imp 2] (loongarch / bugfix) [PATCH v2] LoongArch: kexec: Fix address space mismatch in command line lookup
+     작성: George Guo | 2026-07-01T02:37:59Z
+     주제: [PATCH v2] LoongArch: kexec: Fix address space mismatch in command line lookup
+     요약: From: George Guo &lt;guodongtai@kylinos.cn&gt; When searching the loaded segments for the "kexec" command line marker, the kexec_load(2) path (file_mode == 0) passes the user-space segment buffer straight to strncmp() through a bogus (char __user *) cast. This dereferences a user pointer in kernel context, which is wrong and is flagged by sparse: arch/loongarch/kernel/machine_kexec.c:84:51: sparse: incorrect type in argument 2 (different address spaces) @@ expected char const * @@ got char [noderef] __user * Copy the marker-sized prefix of each segment into a small on-stack buffer with copy_fr
+     본문:
+       From: George Guo <guodongtai@kylinos.cn>
+       
+       When searching the loaded segments for the "kexec" command line marker,
+       the kexec_load(2) path (file_mode == 0) passes the user-space segment
+       buffer straight to strncmp() through a bogus (char __user *) cast. This
+       dereferences a user pointer in kernel context, which is wrong and is
+       flagged by sparse:
+       
+         arch/loongarch/kernel/machine_kexec.c:84:51: sparse: incorrect type in
+         argument 2 (different address spaces) @@ expected char const * @@ got
+         char [noderef] __user *
+       
+       Copy the marker-sized prefix of each segment into a small on-stack
+       buffer with copy_from_user() before comparing, and skip segments that
+       fault. The subsequent copy_from_user() that stages the full command line
+       into the safe area is left unchanged.
+       
+       Fixes: 4a03b2ac06a5 ("LoongArch: Add kexec support")
+       Reported-by: kernel test robot <lkp@intel.com>
+       Closes: https://lore.kernel.org/oe …
+     링크: https://lore.kernel.org/lkml/20260701023747.56221-1-dongtai.guo@linux.dev/
+
+  29. [imp 2] (cgroup/cpuset / feature) Re: [PATCH-next v9 09/11] cgroup/cpuset: Support multiple source cpusets for cpuset_*attach()
+     작성: Ridong Chen | 2026-07-01T02:35:56Z
+     주제: Re: [PATCH-next v9 09/11] cgroup/cpuset: Support multiple source cpusets for cpuset_*attach()
+     요약: On 6/30/2026 11:33 AM, Waiman Long wrote: &gt; There are 2 possible scenarios where the cgroup_taskset structure &gt; passed into the cgroup can_attach() and attach() methods can contain &gt; task migration data with multiple source cpusets. &gt; &gt; - A multithread application with threads in different cpusets is &gt; fully migrated into a new cpuset. &gt; - Disabling v2 cpuset controller will move all the tasks in child &gt; cpusets to the parent cpuset. &gt; &gt; The current cpuset_can_attach() and cpuset_attach() functions still &gt; expect task migration is from one source cpuset to one 
+     본문:
+       These local vaviables are unnecessary, we can just use
+       attach_ctx.cpus_updated adn attach_ctx.mems_updated
+       
+       attach_ctx.cpus_updated = !cpumask_equal(cs->effective_cpus,
+       oldcs->effective_cpus);
+       attach_ctx.mems_updated = !nodes_equal(cs->effective_mems,
+       oldcs->effective_mems);
+       
+       This doesn't seem right, because clear_attach_data uses
+       cs->nr_migrate_dl_tasks, which has already been cleared by
+       reset_migrate_dl_data earlier, hasn't it?
+     링크: https://lore.kernel.org/lkml/47092d49-5187-4162-9d46-e9d2fd0f31a2@linux.dev/
+
+  30. [imp 2] (general / feature) Re: [PATCH v5 0/7] Tegra264 PWM support
+     작성: Mikko Perttunen | 2026-07-01T02:35:04Z
+     주제: Re: [PATCH v5 0/7] Tegra264 PWM support
+     요약: On Wednesday, July 1, 2026 2:39 AM Uwe Kleine-König wrote: &gt; Hello, &gt; &gt; On Tue, Jun 30, 2026 at 02:54:51PM +0100, Jon Hunter wrote: &gt; &gt; On 02/06/2026 10:16, Jon Hunter wrote: &gt; &gt; &gt; &gt; &gt; &gt; On 29/05/2026 03:47, Mikko Perttunen wrote: &gt; &gt; &gt; &gt; Hello, &gt; &gt; &gt; &gt; &gt; &gt; &gt; &gt; this adds support for the PWM controller on Tegra264. The controller &gt; &gt; &gt; &gt; is similar to previous generations, but the register fields are &gt; &gt; &gt; &gt; widened, the depth is made configurable, and the enable bit moves &gt; &gt; &gt; &gt; to a diffe
+     본문:
+       Sashiko replies are not sent to linux-tegra either, so I tend to miss
+       them. E-mail is hard :(
+       
+       Sashiko:
+       
+       This is not a concern. The OPP tables are designed with top OPP at the
+       maximum clock frequency. Indeed, before this patch, the hardcoded max
+       frequency in the driver matches what ULONG_MAX gets rounded to so
+       there is no change in functionality.
+       
+       Sashiko:
+       
+       I.e. is it possible for clk_get_rate to return 0 after we have
+       successfully requested a rate of ULONG_MAX. I suppose that's technically
+       possible -- maybe if the clock is virtualized and read-only and left
+       disabled by boot? I can add a sanity check for clk_rate == 0, though
+       we'll just have to fail the probe in that case, but at least it avoids a
+       division by zero.
+       
+       Sashiko:
+       
+       The hardware reset value for the field is 256, so that is not the case.
+       
+       The other item is a pre-existing issue. Worth fixing, but not
+       necessarily in the purview of …
+     링크: https://lore.kernel.org/lkml/t5mhnEQVRSmL2SdFhD88-A@nvidia.com/
+
+  31. [imp 2] (coredump / feature) Re: [PATCH v5] coredump: Add bit 9 of coredump_filter for pre-exit files before dumping
+     작성: Xin Zhao | 2026-07-01T02:33:38Z
+     주제: Re: [PATCH v5] coredump: Add bit 9 of coredump_filter for pre-exit files before dumping
+     요약: On Tue, 30 Jun 2026 13:50:15 +0200 Christian Brauner &lt;brauner@kernel.org&gt; wrote: &gt; &gt; + * If do not dump fd list, files that are not referenced by any VMA &gt; &gt; + * can be released before dumping core. Therefore, some file release &gt; &gt; + * logic, such as exiting flock or releasing references to shared &gt; &gt; + * buffers is executed much earlier. Note that do_coredump() often &gt; &gt; + * takes several seconds or even longer to execute. &gt; &gt; + */ &gt; &gt; +static void coredump_pre_exit(void) &gt; &gt; +{ &gt; &gt; + struct task_struct *tsk = current, *t; &gt; &gt; 
+     본문:
+       Like other bits of coredump_filter, it is actually attached to the mm flags.
+       
+       Are you saying that the file release operation must be performed in the
+       context of each task_struct? I'm not quite clear on the necessity of doing
+       this. The execution of exit_files merely reduces the reference count of
+       the file_struct for the thread, rather than decreasing the reference count
+       of each individual file.
+       
+       The essence of file descriptors (fd) is to allow processes to reference
+       specific files through an index. The fundamental purpose of exit_files()
+       is that when a process exits, it no longer needs to reference files by
+       their indices. From this perspective, I don't see it causing any issues,
+       because even if functions like exit_sem and exit_shm need to use file
+       instances, they won't use the fd index; instead, they will increase the
+       reference count of the file as needed in the prior logic. By the time t …
+     링크: https://lore.kernel.org/lkml/20260701023151.694758-1-jackzxcui1989@163.com/
+
+  32. [imp 2] (devlink / feature) Re: [PATCH iproute2-next v2 2/2] devlink: support u64-array values in devlink param show/set
+     작성: Ratheesh Kannoth | 2026-07-01T02:29:50Z
+     주제: Re: [PATCH iproute2-next v2 2/2] devlink: support u64-array values in devlink param show/set
+     요약: On 2026-06-30 at 20:06:17, David Ahern (dsahern@kernel.org) wrote: &gt; On 6/29/26 7:50 PM, Ratheesh Kannoth wrote: &gt; &gt; diff --git a/devlink/devlink.c b/devlink/devlink.c &gt; &gt; index 9372e92f..3c29601d 100644 &gt; &gt; --- a/devlink/devlink.c &gt; &gt; +++ b/devlink/devlink.c &gt; &gt; @@ -3496,13 +3496,115 @@ static const struct param_val_conv param_val_conv[] = { &gt; &gt; }; &gt; &gt; &gt; &gt; #define PARAM_VAL_CONV_LEN ARRAY_SIZE(param_val_conv) &gt; &gt; +#define DEVLINK_PARAM_MAX_ARRAY_SIZE 32 &gt; &gt; Why 32? Is that based on current code? Yes, this aligns with the current k
+     본문:
+       Yes, this aligns with the current kernel-side limits. See:
+       https://lore.kernel.org/all/20260609040453.711932-5-rkannoth@marvell.com/
+       
+       The kernel strictly validates and restricts the number of parameters. To be safe, this patch
+       adds an explicit bounds check to prevent userspace issues if that threshold is ever crossed.
+       
+       Ideally, since "union devlink_param_value" is omitted from the UAPI, we have to define
+       DEVLINK_PARAM_MAX_ARRAY_SIZE here. Moving the underlying structures to the UAPI in the
+       future would allow us to share a single definition and avoid this hardcoded value in userspace.
+       
+       ACK.
+       ACK.
+     링크: https://lore.kernel.org/lkml/akR7g8aWfws3h2jx@rkannoth-OptiPlex-7090/
+
+  33. [imp 2] (phy / feature) [PATCH v3] phy: Add USB3 PHY support to Google Tensor SoC USB PHY driver
+     작성: RD Babiera | 2026-07-01T02:28:31Z
+     주제: [PATCH v3] phy: Add USB3 PHY support to Google Tensor SoC USB PHY driver
+     요약: Add USB3 PHY support for the Google Tensor G5 USB PHY driver. This patch adds functionality for the usb3_tca register, usb3 clock, and usb3 reset as defined in google,lga-usb-phy.yaml. Kconfig now lists USB SuperSpeed support. Refactor the probe sequence to initialize the USB2 and USB3 PHYs, and then initialize clocks and resets for both PHYs afterwards. Refactor set_vbus_valid to reduce duplicated code. Implement USB3 phy_ops for phy_init, phy_exit, and phy_power_on. combo_phy_state enum is added to track PHY bringup state across PHY API calls. Signed-off-by: RD Babiera &lt;rdbabiera@google.c
+     본문:
+       Add USB3 PHY support for the Google Tensor G5 USB PHY driver.
+       This patch adds functionality for the usb3_tca register, usb3 clock,
+       and usb3 reset as defined in google,lga-usb-phy.yaml. Kconfig now lists
+       USB SuperSpeed support.
+       
+       Refactor the probe sequence to initialize the USB2 and USB3 PHYs, and then
+       initialize clocks and resets for both PHYs afterwards.
+       
+       Refactor set_vbus_valid to reduce duplicated code.
+       
+       Implement USB3 phy_ops for phy_init, phy_exit, and phy_power_on.
+       combo_phy_state enum is added to track PHY bringup state across
+       PHY API calls.
+       
+       Signed-off-by: RD Babiera <rdbabiera@google.com>
+       ---
+       Changes since v1:
+       * Removed mix of goto-based and scope-based cleanup from usb3 phy_init
+       * Removed unused usb3_core resource from probe
+       * Added combo_phy_state enum to interally track ComboPHY bringup state
+         to allow google_usb_set_orientation() to change TCA orientation.
+       * Modify Kconfig …
+     링크: https://lore.kernel.org/lkml/20260701022827.785674-2-rdbabiera@google.com/
+
+  34. [imp 2] (maintainers / patch) Re: [PATCH] MAINTAINERS: altera-msgdma: replace maintainer
+     작성: Ng, Adrian Ho Yin | 2026-07-01T02:25:04Z
+     주제: Re: [PATCH] MAINTAINERS: altera-msgdma: replace maintainer
+     요약: On 7/1/2026 10:17 AM, Olivier Dautricourt wrote: &gt; On Fri, Jun 26, 2026 at 10:04:49AM +0200, Vinod Koul wrote: &gt;&gt; On 24-06-26, 13:49, Adrian Ng Ho Yin wrote: &gt;&gt;&gt; Olivier Dautricourt has stepped down as maintainer of the Altera &gt;&gt;&gt; msgDMA driver as he no longer has access to the hardware. Add &gt;&gt;&gt; Adrian Ng Ho Yin as the new maintainer and update the status to &gt;&gt;&gt; Maintained. &gt;&gt; &gt;&gt; Olivier okay with this? &gt; &gt; Vinod, still acking the change, but I just realized the maintainer change must be done &gt; in the dt-bindings aswell, not sur
+     본문:
+       Hi Olivier,
+       
+       I missed out the binding. I'll send a separate patch to update the binding.
+       
+       Thank You
+       Adrian> Kr,
+     링크: https://lore.kernel.org/lkml/4af3a6c0-5b52-456f-ac31-6651162d15db@altera.com/
+
+  35. [imp 2] (mm/page_alloc / patch) Re: [PATCH v3 05/16] mm/page_alloc: unify __alloc_frozen_pages[_nolock]_noprof()
+     작성: Harry Yoo | 2026-07-01T02:21:28Z
+     주제: Re: [PATCH v3 05/16] mm/page_alloc: unify __alloc_frozen_pages[_nolock]_noprof()
+     요약: On 7/1/26 2:04 AM, Brendan Jackman wrote: &gt;&gt;&gt; diff --git a/mm/page_alloc.c b/mm/page_alloc.c &gt;&gt;&gt; index a3ba63c7f9199..8d409d075e3e9 100644 &gt;&gt;&gt; --- a/mm/page_alloc.c &gt;&gt;&gt; +++ b/mm/page_alloc.c &gt;&gt;&gt; @@ -5271,24 +5271,98 @@ void free_pages_bulk(struct page **page_array, unsigned long nr_pages) &gt;&gt;&gt; } &gt;&gt;&gt; } &gt;&gt;&gt; &gt;&gt;&gt; +static inline bool alloc_trylock_allowed(void) &gt;&gt;&gt; +{ &gt;&gt;&gt; + /* &gt;&gt;&gt; + * In PREEMPT_RT spin_trylock() will call raw_spin_lock() which is &gt;&gt;&gt; + * unsafe in NMI. If spin_tryloc
+     본문:
+       But as long as they use spinlocks and can be called in unknown contexts,
+       they are supposed to have the same constraint?
+       
+       And actually, the only reason free_pages_nolock() or kfree_nolock()
+       don't have these checks is just because we don't allow kmalloc() ->
+       kfree_nolock() or alloc_pages() -> free_pages_nolock(). Once we allow
+       them, we'll need to repeat this again.
+       
+       I think it doesn't even belong page/slab allocators,
+       probably should be spin_trylock_allowed()?
+       
+       potential deduplication isn't really related to
+       
+       Ack.
+     링크: https://lore.kernel.org/lkml/791b1aee-8667-4721-ad93-2a1b8fd2aef1@kernel.org/
+
+  36. [imp 2] (pci / feature) RE: [PATCH V4 2/8] PCI: imx6: Add skip_pwrctrl_off flag support
+     작성: Sherry Sun | 2026-07-01T02:21:20Z
+     주제: RE: [PATCH V4 2/8] PCI: imx6: Add skip_pwrctrl_off flag support
+     요약: &gt; Subject: Re: [PATCH V4 2/8] PCI: imx6: Add skip_pwrctrl_off flag support &gt; &gt; [+cc Mediatek folks] &gt; &gt; On Tue, Jun 30, 2026 at 06:31:33PM +0800, Sherry Sun (OSS) wrote: &gt; &gt; From: Sherry Sun &lt;sherry.sun@nxp.com&gt; &gt; &gt; &gt; &gt; Use dw_pcie_rp::skip_pwrctrl_off to avoid powering off devices during &gt; &gt; suspend to preserve wakeup capability of the devices and also not to &gt; &gt; power on the devices in the init path. &gt; &gt; Only pci-imx6.c, pcie-qcom.c, and pcie-mediatek-gen3.c use pci-pwrctrl. pcie- &gt; qcom.c already has similar skip_pwrctrl_off checks
+     본문:
+       I think that's depends on if the controller have the usercases such as M.2 keyE
+       connector without auxiliary power and required to support PCIe L2 link state
+       and wake-up mechanisms.
+       
+       Best Regards
+       Sherry
+     링크: https://lore.kernel.org/lkml/VI0PR04MB121141AC93FED7F245122F9AA92F62@VI0PR04MB12114.eurprd04.prod.outlook.com/
+
+  37. [imp 2] (net/sched / patch) Re: [PATCH net] net/sched: act_bpf: use rcu_dereference_bh() to read the filter
+     작성: patchwork-bot+netdevbpf | 2026-07-01T02:20:22Z
+     주제: Re: [PATCH net] net/sched: act_bpf: use rcu_dereference_bh() to read the filter
+     요약: Hello: This patch was applied to netdev/net.git (main) by Jakub Kicinski &lt;kuba@kernel.org&gt;: On Mon, 29 Jun 2026 15:41:06 +0000 you wrote: &gt; tcf_bpf_act() can run from the tc egress path, which holds only &gt; rcu_read_lock_bh(), but reads prog-&gt;filter with rcu_dereference() and &gt; trips lockdep: &gt; &gt; WARNING: suspicious RCU usage &gt; net/sched/act_bpf.c:47 suspicious rcu_dereference_check() usage! &gt; 1 lock held by syz.2.1588/12756: &gt; #0: (rcu_read_lock_bh){....}-{1:3}, at: __dev_queue_xmit net/core/dev.c:4792 &gt; tcf_bpf_act+0x6ae/0x940 net/sched/act_bpf.c:47 &gt; tc
+     본문:
+       Hello:
+       
+       This patch was applied to netdev/net.git (main)
+       by Jakub Kicinski <kuba@kernel.org>:
+       
+       Here is the summary with links:
+         - [net] net/sched: act_bpf: use rcu_dereference_bh() to read the filter
+           https://git.kernel.org/netdev/net/c/adc49c7ba690
+       
+       You are awesome, thank you!
+     링크: https://lore.kernel.org/lkml/178287240614.382687.14703752116363497366.git-patchwork-notify@kernel.org/
+
+  38. [imp 2] (bpf / rfc) Re: [RFC PATCH bpf-next 00/12] bpf: Introduce static-defined tracing probe for BPF
+     작성: Xu Kuohai | 2026-07-01T02:18:38Z
+     주제: Re: [RFC PATCH bpf-next 00/12] bpf: Introduce static-defined tracing probe for BPF
+     요약: On 7/1/2026 6:07 AM, Alexei Starovoitov wrote: &gt; On Sat Jun 27, 2026 at 3:51 PM PDT, Xu Kuohai wrote: &gt;&gt; From: Xu Kuohai &lt;xukuohai@huawei.com&gt; &gt;&gt; &gt;&gt; This series introduces static-defined tracing probes for BPF programs. &gt;&gt; BPF SDT (static-defined tracing) works similarly to USDT. User defines &gt;&gt; probes in the BPF source code. The probes are built into NOP instructions &gt;&gt; in the ELF. At runtime, when an observer is attached, the NOP instruction &gt;&gt; is patched to a CALL instruction to the observer prog trampoline. &gt;&gt; &gt;&gt; Unlike USDT, B
+     본문:
+       Sounds like this is similar to the kernel tracepoint approach. I'll
+       hold this work and recheck if a dedicated SDT-like function is still
+       needed once Anton's static key work is posted.
+     링크: https://lore.kernel.org/lkml/5335390d-6627-49fb-9645-ebcce410277b@huaweicloud.com/
+
+  39. [imp 2] (maintainers / patch) Re: [PATCH] MAINTAINERS: altera-msgdma: replace maintainer
+     작성: Olivier Dautricourt | 2026-07-01T02:17:31Z
+     주제: Re: [PATCH] MAINTAINERS: altera-msgdma: replace maintainer
+     요약: On Fri, Jun 26, 2026 at 10:04:49AM +0200, Vinod Koul wrote: &gt; On 24-06-26, 13:49, Adrian Ng Ho Yin wrote: &gt; &gt; Olivier Dautricourt has stepped down as maintainer of the Altera &gt; &gt; msgDMA driver as he no longer has access to the hardware. Add &gt; &gt; Adrian Ng Ho Yin as the new maintainer and update the status to &gt; &gt; Maintained. &gt; &gt; Olivier okay with this? Vinod, still acking the change, but I just realized the maintainer change must be done in the dt-bindings aswell, not sure if i missed a patch. Kr, Olivier
+     본문:
+       Vinod, still acking the change, but I just realized the maintainer change must be done
+       in the dt-bindings aswell, not sure if i missed a patch.
+       
+       Kr,
+       Olivier
+     링크: https://lore.kernel.org/lkml/akR4roTi60VyFWCo@olivier-manjaro/
+
+  40. [imp 2] (arm64 / feature) Re: [PATCH v14 00/44] arm64: Support for Arm CCA in KVM
+     작성: Kohei Enju | 2026-07-01T02:15:33Z
+     주제: Re: [PATCH v14 00/44] arm64: Support for Arm CCA in KVM
+     요약: On 05/13 14:17, Steven Price wrote: &gt; This series adds support for running protected VMs using KVM under the &gt; Arm Confidential Compute Architecture (CCA). &gt; &gt; This is rebased on v7.1-rc1, but still targets RMM v2.0-bet1[1]. &gt; &gt; The major updates from v13 remain but have been more fully implemented: &gt; the RMM uses the host's page size, range based RMI APIs mean we don't &gt; have to break everything down to base page sizes, the GIC state is &gt; passed via system registers, and the uAPI has been simplified. &gt; &gt; The main changes since v13 are: &gt; &gt; * The RMI defi
+     본문:
+       Hi Steven,
+       
+       Is there any plan to add support for selecting the MEC policy (shared or
+       private)? We have been working on adding support for this on top of your
+       series. If this is not already in the works, we may upstream our
+       implementation later.
+       
+       Thanks,
+       Kohei
+     링크: https://lore.kernel.org/lkml/akR0eX0nCumIgnlh@FCCLS0092175.localdomain/
