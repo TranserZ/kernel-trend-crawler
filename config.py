@@ -35,7 +35,18 @@ BODY_MAX_CHARS = int(os.environ.get("BODY_MAX_CHARS", "8000"))  # 저장 시 본
 # ── lwn.net (RSS) ────────────────────────────────────────────
 LWN_RSS = "https://lwn.net/headlines/newrss"
 
-# ── Claude 분류 Agent ────────────────────────────────────────
+# ── LLM Provider 전환 (agent/llm.py) ──────────────────────────
+# 'gemini'(기본, 무료 티어) | 'anthropic'. classify.py·agent/synth.py 공용 스위치.
+LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "gemini").strip().lower()
+
+# ── Gemini (기본 provider — https://aistudio.google.com/apikey 무료 발급) ──
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_CLASSIFY_MODEL = os.environ.get("GEMINI_CLASSIFY_MODEL", "gemini-2.5-flash")
+GEMINI_SYNTH_MODEL = os.environ.get("GEMINI_SYNTH_MODEL", "gemini-2.5-flash")
+
+# ── Claude(Anthropic) — LLM_PROVIDER=anthropic 일 때 사용 ──────
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 CLASSIFY_MODEL = os.environ.get("CLASSIFY_MODEL", "claude-sonnet-4-6")
+SYNTH_MODEL = os.environ.get("SYNTH_MODEL", "claude-opus-4-8")
+
 CLASSIFY_BATCH_SIZE = int(os.environ.get("CLASSIFY_BATCH", "15"))

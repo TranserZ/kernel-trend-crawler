@@ -2,7 +2,7 @@
 
 사용법:
   python main.py collect              # 두 소스 수집(증분)
-  python main.py classify             # 미분류 항목 분류(Claude Agent)
+  python main.py classify             # 미분류 항목 분류(LLM — Gemini/Claude)
   python main.py report               # 트렌드 리포트 출력
   python main.py all                  # collect + classify + report
 """
@@ -20,33 +20,13 @@ except Exception:
     pass
 
 import config
-from collectors import lore, lwn
 from db import get_conn, init_db
 
 
 def cmd_collect(args):
-    init_db()
-    total_new = 0
-    for name, mod in (("lkml", lore), ("lwn", lwn)):
-        print(f"[{name}] 수집 중 ...")
-        try:
-            items = mod.collect()
-        except Exception as e:
-            print(f"  ! {name} 수집 실패: {e}")
-            continue
-        new = 0
-        with get_conn() as conn:
-            for it in items:
-                if _upsert(conn, it):
-                    new += 1
-        print(f"  {name}: 수신 {len(items)}건, 신규 {new}건")
-        total_new += new
-    print(f"완료 — 신규 {total_new}건 저장 (DB: {config.DB_PATH})")
-
-
-def _upsert(conn, item):
-    from db import upsert_item
-    return upsert_item(conn, item)
+    # 수집 이력(collection_runs)이 남도록 GUI와 같은 래퍼를 사용
+    from agent.collect import run_collect
+    run_collect()
 
 
 def cmd_classify(args):

@@ -3,6 +3,7 @@
 HTML을 긁지 않고 공식 검색 Atom(?q=...&x=A)을 페이지네이션하며 수집한다.
 """
 import email
+import html
 import re
 import time
 from email import policy
@@ -106,7 +107,9 @@ def collect(days_back=None, max_items=None, query_extra=None, fetch_bodies=None)
                 author = a.get("name") or a.get("email") or ""
 
             summary = e.get("summary", "") or ""
-            excerpt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", summary)).strip()[:600]
+            excerpt = html.unescape(
+                re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", summary)).strip()
+            )[:600]
 
             items.append({
                 "source": "lkml",

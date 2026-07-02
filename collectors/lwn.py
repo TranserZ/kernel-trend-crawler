@@ -3,6 +3,7 @@
 LWN은 소규모 유료 매체이므로 유료 기사 본문은 긁지 않고
 공개 RSS의 제목/요약/링크만 수집한다.
 """
+import html
 import re
 
 import feedparser
@@ -11,8 +12,8 @@ import requests
 import config
 
 
-def _clean(html):
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html or "")).strip()
+def _clean(raw):
+    return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw or "")).strip())
 
 
 def collect(max_items=None):

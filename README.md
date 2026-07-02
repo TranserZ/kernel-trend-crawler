@@ -1,12 +1,14 @@
 # kernel-trend-crawler
 
-Linux 커널 **최신 개발 트렌드 분석**을 위한 데이터 수집 + 분류 파이프라인.
+Linux 커널 **최신 개발 트렌드 분석**을 위한 데이터 수집 + 분류 파이프라인 + **에이전트 GUI**.
 
 - **수집 대상**
   - `lore.kernel.org/lkml/` — LKML 메일링 리스트 (public-inbox **Atom 검색 피드** 사용, HTML 크롤링 X)
   - `lwn.net` — 공개 **RSS 헤드라인** (유료 기사 본문은 수집하지 않음)
-- **저장**: SQLite (`data/kernel_trends.db`)
-- **분류 Agent**: Claude API가 각 항목을 서브시스템 / 카테고리 / 중요도 / 요약으로 분류
+- **저장**: SQLite (`data/kernel_trends.db`) + 수집 이력(`collection_runs`)
+- **분류 Agent**: LLM이 각 항목을 서브시스템 / 카테고리 / 중요도 / 요약으로 분류
+  — **Gemini(기본, 무료 티어)** 또는 Claude(`LLM_PROVIDER`로 전환)
+- **에이전트 GUI**(Streamlit): ① 트렌드 브리핑 ② 기간·요일별 update/대화 조회 ③ 개발자 활동 검색 ④ 수집 관리
 
 ## 설치
 
@@ -24,9 +26,16 @@ python main.py all
 python main.py collect     # 최근 N일 데이터 수집(증분 — 중복 자동 무시)
 python main.py classify    # 미분류 항목 분류
 python main.py report      # 트렌드 리포트 생성
+
+# 에이전트 GUI (수집·분류·조회·브리핑 전부 GUI에서 가능)
+python -m streamlit run app.py
 ```
 
-분류 Agent(Claude API)를 켜려면 아래 **분류 Agent 설정법**을 먼저 진행하세요.
+> 이 저장소를 이전 버전부터 쓰고 있었다면(구 스키마 DB), 최초 1회
+> `python -m agent.migrate` 를 실행해 날짜 정규화(`published_at`)·스레드 키·수집 이력
+> 테이블을 백필하세요. 여러 번 실행해도 안전하며, 실행 전 DB를 자동 백업합니다.
+
+LLM(분류·브리핑)을 켜려면 아래 **LLM 설정법**을 먼저 진행하세요 — Gemini 무료 키면 충분합니다.
 API 키가 없으면 분류는 **휴리스틱 폴백**으로 동작합니다(파이프라인 검증용, `importance`가 일괄 2).
 
 > ⚠️ **첫 실행 주의**: 기본값(`MAX_ITEMS=400`, `FETCH_BODIES=1`)이면 LKML 본문을
@@ -40,6 +49,32 @@ API 키가 없으면 분류는 **휴리스틱 폴백**으로 동작합니다(파
 > $env:MAX_ITEMS=60   ; python main.py all       # 본문 포함, 소량만
 > ```
 > (또는 `.env`에 `MAX_ITEMS=60` / `FETCH_BODIES=0` 지정)
+
+## 에이전트 GUI (Streamlit)
+
+`streamlit run app.py` 로 실행. 네 개의 탭을 제공합니다.
+
+| 탭 | 기능 |
+|----|------|
+| 📈 **트렌드** | 기간 선택 → 서브시스템/카테고리/키워드 집계 차트 + 주목 항목 + 활발한 스레드. **"브리핑 생성"** 버튼을 누르면 활성 LLM(기본 `gemini-2.5-flash`)이 집계 증거만 근거로 한국어 브리핑을 작성 |
+| 🗓️ **기간·요일** | 날짜 범위 + 요일 필터 → 그 시간에 오간 update/대화를 **스레드 단위**(참여자·타임라인)로 표시 |
+| 👤 **개발자** | 이름/이메일 부분 일치 검색 → 진행한 update, 제시한 아이디어(RFC/토론), 다른 개발자와의 대화. LLM 활동 요약 버튼 제공 |
+| 📥 **수집** | 기간/필터/본문 여부를 지정해 GUI에서 바로 수집(+자동 분류), 수집 이력 테이블 |
+
+**커버리지 경고** — 모든 조회 탭 상단에 해당 기간이 실제로 수집되었는지를 배너로 알립니다
+(`collection_runs` 의 수집 구간과 대조). 수집이 부족한 기간을 조회하면 "데이터가 부족합니다"
+경고와 함께 수집 탭으로 안내합니다.
+
+**설계 원칙** — 숫자·목록은 전부 SQL(`agent/store.py`)이 계산하고, LLM(`agent/synth.py`)은
+그 증거를 읽기 쉬운 서술로 바꾸기만 합니다(환각 방지). API 키가 없으면 브리핑은 구조 요약으로
+폴백되어 GUI는 끝까지 동작합니다.
+
+CLI로도 브리핑을 볼 수 있습니다:
+
+```bash
+python -m agent.synth trends --start 2026-06-29 --end 2026-07-01
+python -m agent.synth dev "Sean Christopherson"
+```
 
 ## 리포트 저장 위치
 
@@ -63,11 +98,14 @@ LKML은 각 메시지의 원본 이메일(`<msgid>/raw`)을 받아 **본문 전�
 - 본문 수집은 메시지당 1요청이 추가되어(요청 간 2초) 시간이 더 걸립니다. 빠른 테스트는 `MAX_ITEMS`를 작게 두세요.
 - **LWN은 유료 매체이므로 본문을 수집하지 않고** 공개 RSS 요약만 사용합니다.
 
-## 분류 Agent 설정법 (Claude client)
+## LLM 설정법 (Gemini 기본 · Claude 옵션)
 
-분류는 `classify.py`가 Claude API 클라이언트로 각 항목(제목+본문)을 서브시스템 / 카테고리 / 중요도 / 키워드 / 한국어 요약으로 분류합니다.
+분류(`classify.py`)와 브리핑(`agent/synth.py`)은 공통 추상화 `agent/llm.py`를 거쳐
+`LLM_PROVIDER` 환경변수로 선택된 provider를 호출합니다.
 
-1. **API 키 발급**: <https://console.anthropic.com/> → API Keys
+### Gemini (기본 — 무료 티어)
+
+1. **API 키 발급**: <https://aistudio.google.com/apikey> (무료, 카드 등록 불필요)
 2. **`.env` 작성** — 실행 시 `.env`가 **자동 로드**됩니다(python-dotenv).
 
    ```bash
@@ -76,27 +114,46 @@ LKML은 각 메시지의 원본 이메일(`<msgid>/raw`)을 받아 **본문 전�
 
    `.env` 내용 예시:
    ```dotenv
-   ANTHROPIC_API_KEY=sk-ant-...
-   CLASSIFY_MODEL=claude-sonnet-4-6   # 선택 (claude-opus-4-8 도 가능)
+   LLM_PROVIDER=gemini
+   GEMINI_API_KEY=...
    ```
 
    > 이미 설정된 OS 환경변수가 있으면 그 값이 `.env`보다 **우선**합니다.
-   > CI 등에서 파일 없이 쓰려면 셸에 직접 지정: PowerShell `$env:ANTHROPIC_API_KEY="..."`, bash `export ANTHROPIC_API_KEY=...`.
-3. **실행**: `python main.py classify` (또는 `all`)
-4. **동작 방식**: 미분류 항목만 `CLASSIFY_BATCH`(기본 15)건씩 묶어 호출하며, tool-use(structured output)로 JSON 결과를 받습니다. 응답 누락분은 휴리스틱으로 자동 보완됩니다.
+3. **실행**: `python main.py classify` (또는 `all`, GUI의 분류/브리핑 버튼)
 
-| 모델 | 특징 |
-|------|------|
-| `claude-sonnet-4-6` (기본) | 속도·비용 균형, 대량 분류에 적합 |
-| `claude-opus-4-8` | 더 정밀한 판단이 필요할 때 |
+기본 모델은 `gemini-2.5-flash` — 무료 티어에서 구조화 출력(JSON schema)을 지원하며,
+분류는 thinking을 끄고 호출해 출력 예산을 아낍니다. 무료 한도(분당 요청 수)를 넘으면
+해당 배치만 휴리스틱으로 폴백되고 파이프라인은 계속 동작합니다.
+
+### Claude (옵션 — 유료)
+
+`.env`에서 provider만 바꾸면 됩니다:
+
+```dotenv
+LLM_PROVIDER=anthropic          # 'claude' 별칭도 허용
+ANTHROPIC_API_KEY=...           # https://console.anthropic.com/
+CLASSIFY_MODEL=claude-sonnet-4-6   # 선택
+SYNTH_MODEL=claude-opus-4-8        # 선택
+```
+
+### 동작 방식 (공통)
+
+미분류 항목만 `CLASSIFY_BATCH`(기본 15)건씩 묶어 호출하며, 구조화 출력(Gemini는
+`response_schema`, Claude는 tool-use)으로 JSON 결과를 받습니다. 응답 누락분·호출 실패
+배치는 휴리스틱으로 자동 보완됩니다.
 
 ## 설정 (config.py / 환경변수)
 
 | 변수 | 기본값 | 설명 |
 |------|--------|------|
-| `ANTHROPIC_API_KEY` | (없음) | 분류 Agent용 Claude API 키. 없으면 휴리스틱 폴백 |
-| `CLASSIFY_MODEL` | `claude-sonnet-4-6` | 분류 모델(`claude-opus-4-8`도 가능) |
-| `CLASSIFY_BATCH` | 15 | API 호출당 항목 수 |
+| `LLM_PROVIDER` | `gemini` | LLM 선택: `gemini` \| `anthropic`(별칭 `claude`) |
+| `GEMINI_API_KEY` | (없음) | Gemini API 키. 없으면 휴리스틱/구조요약 폴백 |
+| `GEMINI_CLASSIFY_MODEL` | `gemini-2.5-flash` | Gemini 분류 모델 |
+| `GEMINI_SYNTH_MODEL` | `gemini-2.5-flash` | Gemini 브리핑 모델 |
+| `ANTHROPIC_API_KEY` | (없음) | Claude API 키 (`LLM_PROVIDER=anthropic`일 때) |
+| `CLASSIFY_MODEL` | `claude-sonnet-4-6` | Claude 분류 모델 |
+| `SYNTH_MODEL` | `claude-opus-4-8` | Claude 브리핑 모델 |
+| `CLASSIFY_BATCH` | 15 | API 호출당 항목 수 (provider 공통) |
 | `DAYS_BACK` | 14 | 최근 며칠 수집 |
 | `MAX_ITEMS` | 400 | 소스별 최대 수집 건수 |
 | `LORE_QUERY` | `s:PATCH` | lore 검색 필터(빈 값이면 전체). 예: `nf:net`, `s:mm` |
@@ -109,11 +166,18 @@ LKML은 각 메시지의 원본 이메일(`<msgid>/raw`)을 받아 **본문 전�
 
 ```
 config.py           설정
-db.py               SQLite 스키마 + 저장/조회
+db.py               SQLite 스키마(items/classifications/collection_runs) + 저장/정규화
 collectors/lore.py  LKML 수집기 (Atom 검색 페이지네이션)
 collectors/lwn.py   LWN 수집기 (RSS)
-classify.py         Claude 분류 Agent (+ 휴리스틱 폴백)
+classify.py         LLM 분류 Agent (+ 휴리스틱 폴백)
 main.py             collect / classify / report / all
+agent/llm.py        LLM provider 추상화 (Gemini 기본 · Claude 옵션, LLM_PROVIDER로 전환)
+agent/store.py      구조적 쿼리: 트렌드 집계·기간/요일·개발자·커버리지 (SQL이 진실)
+agent/synth.py      LLM 브리핑: 트렌드/개발자 서술 (+ 키 없음 폴백, CLI 지원)
+agent/collect.py    수집 래퍼 — 실행 시 collection_runs 이력 기록
+agent/migrate.py    구 스키마 DB 1회성 백필 (published_at/thread_id/이력)
+app.py              Streamlit GUI 4탭
+tests/              store.py 단위 테스트 (pytest)
 ```
 
 ## 예의(polite crawling)

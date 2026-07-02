@@ -1,4 +1,4 @@
-"""분류 Agent — Claude API로 각 항목을 서브시스템/카테고리/중요도로 분류.
+"""분류 Agent — LLM(Gemini/Claude, agent/llm.py)으로 각 항목을 서브시스템/카테고리/중요도로 분류.
 
 API 키가 없으면 휴리스틱 폴백으로 파이프라인이 끝까지 동작한다.
 """
@@ -6,6 +6,7 @@ import json
 import re
 
 import config
+from agent import llm
 from db import get_conn, save_classification, unclassified_items
 
 SYSTEM_PROMPT = """당신은 Linux 커널 개발 동향을 분석하는 분류 전문가입니다.
@@ -22,35 +23,32 @@ SYSTEM_PROMPT = """당신은 Linux 커널 개발 동향을 분석하는 분류 �
 
 반드시 입력의 모든 항목을 분류하세요."""
 
-TOOL = {
-    "name": "submit_classifications",
-    "description": "분류 결과를 제출한다.",
-    "input_schema": {
-        "type": "object",
-        "properties": {
-            "results": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "id": {"type": "integer"},
-                        "subsystem": {"type": "string"},
-                        "topic": {"type": "string"},
-                        "category": {
-                            "type": "string",
-                            "enum": ["patch", "bugfix", "feature", "refactor", "rfc",
-                                     "discussion", "security", "performance", "doc", "other"],
-                        },
-                        "importance": {"type": "integer", "minimum": 1, "maximum": 5},
-                        "tags": {"type": "array", "items": {"type": "string"}},
-                        "summary": {"type": "string"},
+# 구조화 출력 스키마 — Gemini(response_schema)·Claude(tool input_schema) 공용 JSON Schema.
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "results": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "integer"},
+                    "subsystem": {"type": "string"},
+                    "topic": {"type": "string"},
+                    "category": {
+                        "type": "string",
+                        "enum": ["patch", "bugfix", "feature", "refactor", "rfc",
+                                 "discussion", "security", "performance", "doc", "other"],
                     },
-                    "required": ["id", "subsystem", "category", "importance", "summary"],
+                    "importance": {"type": "integer", "minimum": 1, "maximum": 5},
+                    "tags": {"type": "array", "items": {"type": "string"}},
+                    "summary": {"type": "string"},
                 },
-            }
-        },
-        "required": ["results"],
+                "required": ["id", "subsystem", "category", "importance", "summary"],
+            },
+        }
     },
+    "required": ["results"],
 }
 
 _CATEGORY_HINTS = [
@@ -137,16 +135,14 @@ def classify_all(limit=None):
         print("분류할 신규 항목이 없습니다.")
         return 0
 
-    if not config.ANTHROPIC_API_KEY:
-        print(f"[휴리스틱] ANTHROPIC_API_KEY 미설정 → 폴백 분류 {len(pending)}건")
+    if not llm.available():
+        print(f"[휴리스틱] {llm.missing_key_name()} 미설정 → 폴백 분류 {len(pending)}건")
         with get_conn() as conn:
             for it in pending:
                 save_classification(conn, it["id"], _fallback(it), "heuristic")
         return len(pending)
 
-    from anthropic import Anthropic
-    client = Anthropic(api_key=config.ANTHROPIC_API_KEY)
-    model = config.CLASSIFY_MODEL
+    model = llm.classify_model()
     batch = config.CLASSIFY_BATCH_SIZE
     by_id = {it["id"]: it for it in pending}
     done = 0
@@ -154,18 +150,13 @@ def classify_all(limit=None):
     for i in range(0, len(pending), batch):
         chunk = pending[i:i + batch]
         user = "다음 항목들을 분류하세요:\n" + json.dumps(_payload(chunk), ensure_ascii=False)
-        resp = client.messages.create(
-            model=model,
-            max_tokens=4096,
-            system=SYSTEM_PROMPT,
-            tools=[TOOL],
-            tool_choice={"type": "tool", "name": "submit_classifications"},
-            messages=[{"role": "user", "content": user}],
-        )
-        results = []
-        for block in resp.content:
-            if block.type == "tool_use" and block.name == "submit_classifications":
-                results = block.input.get("results", [])
+        try:
+            data = llm.generate_structured(SYSTEM_PROMPT, user, SCHEMA, model)
+            results = data.get("results", [])
+        except Exception as e:
+            print(f"  ! {llm.PROVIDER} 호출 실패 — 이 배치는 휴리스틱으로 대체: "
+                  f"{type(e).__name__}: {str(e)[:200]}")
+            results = []
 
         with get_conn() as conn:
             for r in results:

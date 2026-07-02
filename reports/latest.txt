@@ -1,125 +1,123 @@
 ============================================================
  Linux 커널 개발 트렌드 리포트
- 생성: 2026-07-01 11:44   분석 항목: 12건
+ 생성: 2026-07-02 10:36   분석 항목: 415건
 ============================================================
 
 [활발한 서브시스템 TOP 15]
-     6  general
-     2  jfs
-     1  soc
-     1  dt-bindings
-     1  mm/memcontrol
-     1  loongarch
+    45  kvm
+    40  general
+    13  dt-bindings
+    12  net
+    11  riscv
+    10  iio
+     9  bpf
+     8  mm/vmalloc
+     7  hwmon
+     7  arm64
+     7  hid
+     7  rust
+     7  mm/page_owner
+     6  mm
+     6  x86/virt/tdx
 
 [카테고리 분포]
-     5  discussion
-     3  patch
-     3  bugfix
-     1  security
+   196  patch
+   107  feature
+    63  bugfix
+    17  performance
+    13  discussion
+    12  rfc
+     4  doc
+     3  security
 
 [키워드 TOP 20]
-     2  jfs
-     2  use-after-free
-     1  soc
-     1  qcom
-     1  rpmh
-     1  allow
-     1  non-child
-     1  dt-bindings
-     1  altr
-     1  msgdma
-     1  maintainer
-     1  jfs_lazycommit
-     1  mm/memcontrol
-     1  avoid
-     1  stuck
-     1  flushing_cached_charge
-     1  isolated
-     1  write_special_inodes
-     1  loongarch
-     1  kexec
+    54  kvm
+    21  iomap
+    19  convert
+    18  iomap_next
+    16  ops
+    15  iio
+    14  x86
+    14  dt-bindings
+    13  riscv
+    12  bpf
+    12  qcom
+    12  net
+    11  hwmon
+    10  replace
+    10  guard
+     9  selftests
+     9  missing
+     9  adc
+     8  disallow
+     8  mm/vmalloc
 
 [주목할 항목 — importance 상위 3건]
 
-  1. [imp 2] (soc / patch) Re: [PATCH v2 1/4] soc: qcom: rpmh: Allow non-child devices to issue write commands
-     작성: Fenglin Wu | 2026-07-01T02:43:09Z
-     주제: Re: [PATCH v2 1/4] soc: qcom: rpmh: Allow non-child devices to issue write commands
-     요약: On 6/30/2026 10:37 PM, Mark Brown wrote: &gt; On Tue, Jun 30, 2026 at 04:28:54PM +0200, Konrad Dybcio wrote: &gt; &gt;&gt; +Mark, would you accept not-quite-a-regulator driver? &gt; &gt; Probably not, but I'm having a hard time telling what the problem is - &gt; the quoting level is rather deep and multiple levels of it don't use any &gt; word wrapping within paragraphs so it's all excessively hard to read. &gt; Frankly I very nearly just deleted the mail unread. Could someone &gt; summarise what's going on here please? Hi Mark, Please see a short summary below: Qcom PMH0101 includes bi-direct
+  1. [imp 2] (bpf / rfc) Re: [RFC PATCH bpf 0/6] bpf: Disallow interpreter fallback for interpreter-unsupported insns
+     작성: Leon Hwang | 2026-07-01T03:06:05Z
+     주제: Re: [RFC PATCH bpf 0/6] bpf: Disallow interpreter fallback for interpreter-unsupported insns
+     요약: On 1/7/26 10:59, Leon Hwang wrote: &gt; On 1/7/26 07:12, Alexei Starovoitov wrote: &gt;&gt; On Fri Jun 26, 2026 at 8:43 AM PDT, Leon Hwang wrote: &gt; [...] &gt;&gt; &gt;&gt; I don't think we need such fallback in patch [3]. Sorry, it seems I misunderstood the 'patch [3]' as the patch #3 of this series. Will discuss the fallback further in the sibling thread: https://lore.kernel.org/bpf/af9c0a7e-13de-c227-849f-4b35d1fb74ff@loongson.cn/ . Thanks, Leon &gt; &gt; Do you mean we can add the internal BPF_ADDR_PERCPU insn support to the &gt; interpreter? &gt; &gt; See my reply in "PROBLEM: BPF inter
      본문:
-       Hi Mark,
+       Sorry, it seems I misunderstood the 'patch [3]' as the patch #3 of this
+       series.
        
-       Please see a short summary below:
+       Will discuss the fallback further in the sibling thread:
+       https://lore.kernel.org/bpf/af9c0a7e-13de-c227-849f-4b35d1fb74ff@loongson.cn/.
        
-       Qcom PMH0101 includes bi-directional level-shifter (BIDIR_LVL_SHIFTER)
-       modules that act as open-drain voltage translators, mainly to support
-       1.2 to 1.8V voltage translation on the I2C bus between the SoC with 1.2V
-       IOs and other I2C clients with 1.8V IOs. Each module shares two physical
-       pins with two GPIO modules, and control of the BIDIR_LVL_SHIFTER module
-       is centralized on the AOP side with 'XOB' resources so it can be shared
-       between different subsystems.
-       
-       When a BIDIR_LVL_SHIFTER is enabled, it needs to send RPMh commands to
-       enable it and SPMI commands to disable the related two GPIO modules, to
-       make sure their circuitry does not interfere with it. For now, the
-       suggestion is to write a new driver for BIDIR_LVL_SHIFTER and place it
-       as a child of the rpmh_rsc device, and refer to pinstate nodes to
-       disable these two GPIO modules. However, we ar …
-     링크: https://lore.kernel.org/lkml/e807f4c1-b489-428d-a29e-186fc64eb542@oss.qualcomm.com/
+       Thanks,
+       Leon
+     링크: https://lore.kernel.org/lkml/75fb9794-938e-4341-ae43-fdf0bdfc48f6@linux.dev/
 
-  2. [imp 2] (dt-bindings / patch) [PATCH] dt-bindings: altr,msgdma: update maintainer
-     작성: Adrian Ng Ho Yin | 2026-07-01T02:40:40Z
-     주제: [PATCH] dt-bindings: altr,msgdma: update maintainer
-     요약: Olivier Dautricourt has stepped down as maintainer of the Altera msgDMA driver as he no longer has access to the hardware. Replace him with Adrian Ng Ho Yin as the new maintainer. Signed-off-by: Adrian Ng Ho Yin &lt;adrian.ho.yin.ng@altera.com&gt; --- Documentation/devicetree/bindings/dma/altr,msgdma.yaml | 2 +- 1 file changed , 1 insertion(+), 1 deletion(-) diff --git a/Documentation/devicetree/bindings/dma/altr,msgdma.yaml b/Documentation/devicetree/bindings/dma/altr,msgdma.yaml index 391bf5838602..bea302b89453 100644 --- a/Documentation/devicetree/bindings/dma/altr,msgdma.yaml +++ b/Documen
+  2. [imp 2] (riscv / bugfix) [PATCH v3] riscv: Fix a NULL pointer dereference in machine_kexec_prepare
+     작성: Tao Liu | 2026-07-01T03:04:50Z
+     주제: [PATCH v3] riscv: Fix a NULL pointer dereference in machine_kexec_prepare
+     요약: A NULL pointer dereference issue is noticed in riscv's machine_kexec_prepare, where image-&gt;segment[i].buf might be NULL and copied unchecked. The NULL buf comes from security/integrity/ima/ima_kexec.c: ima_add_kexec_buffer(), where kbuf is added by kexec_add_buffer(), but kbuf.buffer is NULL. Fix this by simply adding a check before copy. Fixes: b7fb4d78a6ad ("RISC-V: use memcpy for kexec_file mode") Acked-by: Baoquan He &lt;bhe@redhat.com&gt; Acked-by: Pratyush Yadav &lt;pratyush@kernel.org&gt; Signed-off-by: Tao Liu &lt;ltao@redhat.com&gt; --- v3 -&gt; v2: Add fixes tag; Replace "referenc
      본문:
-       Olivier Dautricourt has stepped down as maintainer of the Altera
-       msgDMA driver as he no longer has access to the hardware. Replace him
-       with Adrian Ng Ho Yin as the new maintainer.
+       A NULL pointer dereference issue is noticed in riscv's machine_kexec_prepare,
+       where image->segment[i].buf might be NULL and copied unchecked.
        
-       Signed-off-by: Adrian Ng Ho Yin <adrian.ho.yin.ng@altera.com>
+       The NULL buf comes from security/integrity/ima/ima_kexec.c:
+       ima_add_kexec_buffer(), where kbuf is added by kexec_add_buffer(),
+       but kbuf.buffer is NULL.
+       
+       Fix this by simply adding a check before copy.
+       
+       Fixes: b7fb4d78a6ad ("RISC-V: use memcpy for kexec_file mode")
+       Acked-by: Baoquan He <bhe@redhat.com>
+       Acked-by: Pratyush Yadav <pratyush@kernel.org>
+       Signed-off-by: Tao Liu <ltao@redhat.com>
        ---
-        Documentation/devicetree/bindings/dma/altr,msgdma.yaml | 2 +-
-        1 file changed, 1 insertion(+), 1 deletion(-)
        
-       diff --git a/Documentation/devicetree/bindings/dma/altr,msgdma.yaml b/Documentation/devicetree/bindings/dma/altr,msgdma.yaml
-       index 391bf5838602..bea302b89453 100644
-       --- a/Documentation/devicetree/bindings/dma/altr,msgdma.yaml
-       +++ b/Documentation/devicetree/bindings/dma/altr,msgdma.yaml
-       @@ -7,7 +7,7 @@ $schema: http://devicetree.org/meta-schemas/core.yaml#
-        title: Altera mSGDMA IP core
+       v3 -> v2: Add fixes tag; Replace "reference" to "dereference".
+       link to v2: https://lore.kernel.org/linux-riscv/20260627222602.23594-2-ltao@redhat.com/
+       link to v1: https://lore.kernel.org/linux-riscv/20260529032739.13264-2-ltao@redhat.com/
        
-        maintainers:
-       -  - Olivier Dautricourt <olivierdautricourt@gmail.com>
-       +  - Adrian Ng Ho Yin <adrian.ho.yin.ng@altera.com>
+       ---
+        arch/riscv/kernel/machine_kexec.c | 7 +++++++
+        1 file changed, 7 insertions(+)
        
-        description: |
-          Altera / In …
-     링크: https://lore.kernel.org/lkml/20260701023455.36330-1-adrian.ho.yin.ng@altera.com/
+       diff --git a/arch/riscv/kernel/machin …
+     링크: https://lore.kernel.org/lkml/20260701025732.66330-2-ltao@redhat.com/
 
-  3. [imp 2] (jfs / bugfix) [PATCH] jfs: fix use-after-free in jfs_lazycommit
-     작성: l1za0.sec | 2026-07-01T02:40:26Z
-     주제: [PATCH] jfs: fix use-after-free in jfs_lazycommit
-     요약: From: Haocheng Yu &lt;l1za0.sec@gmail.com&gt; A KASAN: slab-use-after-free Read in jfs_lazycommit is found by a modified Syzkaller-based kernel fuzzing tool that we developed. This issue is caused by a race condition between fs/jfs/jfs_txnmgr.c:jfs_lazycommit() and fs/jfs/super.c:jfs_put_super(). In jfs_lazycommit(), the commit thread reads struct jfs_sb_info from tblk-&gt;sb and accesses sbi-&gt;commit_state. At the same time, if another thread unmounts the file system and frees the corresponding sbi, then jfs_lazycommit() might access a freed sbi and trigger a use-after-free read. To fix thi
+  3. [imp 2] (bpf / rfc) Re: [RFC PATCH bpf 0/6] bpf: Disallow interpreter fallback for interpreter-unsupported insns
+     작성: Leon Hwang | 2026-07-01T02:59:52Z
+     주제: Re: [RFC PATCH bpf 0/6] bpf: Disallow interpreter fallback for interpreter-unsupported insns
+     요약: On 1/7/26 07:12, Alexei Starovoitov wrote: &gt; On Fri Jun 26, 2026 at 8:43 AM PDT, Leon Hwang wrote: [...] &gt; &gt; I don't think we need such fallback in patch [3]. Do you mean we can add the internal BPF_ADDR_PERCPU insn support to the interpreter? See my reply in "PROBLEM: BPF interpreter fallback after JIT compilation of BPF_ADDR_PERCPU leads to kernel panic" thread [1]. [1] https://lore.kernel.org/bpf/90c32de0-feac-4e63-9757-2a1d115be08c@linux.dev/ &gt; &gt; And approach taken by this set also doesn't scale, since it splits &gt; the verifier/JIT logic into core.c which will be hard to k
      본문:
-       From: Haocheng Yu <l1za0.sec@gmail.com>
+       [...]
        
-       A KASAN: slab-use-after-free Read in jfs_lazycommit is found
-       by a modified Syzkaller-based kernel fuzzing tool that we developed.
+       Do you mean we can add the internal BPF_ADDR_PERCPU insn support to the
+       interpreter?
        
-       This issue is caused by a race condition between
-       fs/jfs/jfs_txnmgr.c:jfs_lazycommit() and
-       fs/jfs/super.c:jfs_put_super(). In jfs_lazycommit(), the commit
-       thread reads struct jfs_sb_info from tblk->sb and accesses
-       sbi->commit_state. At the same time, if another thread unmounts the
-       file system and frees the corresponding sbi, then jfs_lazycommit()
-       might access a freed sbi and trigger a use-after-free read.
+       See my reply in "PROBLEM: BPF interpreter fallback after JIT compilation
+       of BPF_ADDR_PERCPU leads to kernel panic" thread [1].
        
-       To fix this vulnerability, call txQuiesce() and txDrain() in
-       jfs_umount() and jfs_umount_rw() before freeing JFS state.
+       [1]
+       https://lore.kernel.org/bpf/90c32de0-feac-4e63-9757-2a1d115be08c@linux.dev/
        
-       Signed-off-by: Haocheng Yu <l1za0.sec@gmail.com>
-       ---
-        fs/jfs/jfs_txnmgr.c | 29 +++++++++++++++++++++++++++++
-        fs/jfs/jfs_txnmgr.h |  1 +
-        fs/jfs/jfs_umount.c |  9 +++++++++
-        3 files changed, 39 inse …
-     링크: https://lore.kernel.org/lkml/20260701024018.14427-1-l1za0.sec@gmail.com/
+       Got it. Will follow your suggestion.
+       
+       Thanks,
+       Leon
+     링크: https://lore.kernel.org/lkml/18678d0c-f878-4d7b-bf7e-ffca4967dec5@linux.dev/
